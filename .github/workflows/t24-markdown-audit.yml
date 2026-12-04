@@ -7,6 +7,7 @@ on:
       - "scripts/check_markdown.py"
       - "scripts/test_check_markdown.py"
       - "scripts/requirements.txt"
+      - "**/*.md"
       - ".github/workflows/t24-markdown-audit.yml"
   workflow_dispatch:
 
