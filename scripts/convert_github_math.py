@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Migrate legacy TeX delimiters to GitHub-renderable Markdown math delimiters.\n\nRe-run after new Markdown batches are added to the repository.\n"""
+"""Normalize GitHub Markdown math delimiters and emphasis boundaries."""
 from __future__ import annotations
 
 import argparse
@@ -34,6 +34,7 @@ def convert_line(line: str) -> tuple[str, dict[str, int]]:
         "inline_close": inline_close,
         "display_open": display_open,
         "display_close": display_close,
+        "emphasis_fixes": emphasis_fixes,
     }
 
 
@@ -45,6 +46,7 @@ def convert_text(source: str) -> tuple[str, dict[str, int]]:
         "inline_close": 0,
         "display_open": 0,
         "display_close": 0,
+        "emphasis_fixes": 0,
         "changed_lines": 0,
     }
     in_fence = False
@@ -126,7 +128,8 @@ def main() -> int:
     print(
         f"Summary: {changed_files} file(s), {totals['changed_lines']} changed line(s), "
         f"{totals['inline_open'] + totals['inline_close']} inline delimiter(s), "
-        f"{totals['display_open'] + totals['display_close']} display delimiter(s)"
+        f"{totals['display_open'] + totals['display_close']} display delimiter(s), "
+        f"{totals['emphasis_fixes']} emphasis boundary fix(es)"
     )
     if not args.write:
         print("Dry run only. Re-run with --write to apply the migration.")
