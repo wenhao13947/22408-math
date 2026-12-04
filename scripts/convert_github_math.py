@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Migrate legacy TeX delimiters to GitHub-renderable Markdown math delimiters."""
+"""Migrate legacy TeX delimiters to GitHub-renderable Markdown math delimiters.\n\nRe-run after new Markdown batches are added to the repository.\n"""
 from __future__ import annotations
 
 import argparse
