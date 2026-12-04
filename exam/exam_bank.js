@@ -10,7 +10,12 @@
     const yearScroll = document.getElementById('yearScroll');
     if (!yearScroll) return;
 
-    let html = '';
+    const title = document.querySelector('#sec-exambank h2');
+    if (title && years.length) {
+      title.textContent = `📚 历年真题库（${years[years.length - 1]}-${years[0]} · 共${EXAM_DATA.length}题）`;
+    }
+
+    let html = `<button class="year-btn${currentYear === 'all' ? ' active' : ''}" onclick="filterExamYear('all')">全部年份</button>`;
     for (const y of years) {
       html += `<button class="year-btn${y === currentYear ? ' active' : ''}" onclick="filterExamYear('${y}')">${y}</button>`;
     }
@@ -22,8 +27,9 @@
   function filterExamYear(year) {
     currentYear = year;
     currentPage = 1;
-    document.querySelectorAll('.year-btn').forEach(b => {
-      b.classList.toggle('active', b.textContent === year);
+    const activeLabel = year === 'all' ? '全部年份' : year;
+    document.querySelectorAll('#yearScroll .year-btn').forEach(b => {
+      b.classList.toggle('active', b.textContent.trim() === activeLabel);
     });
     renderExamQuestions();
   }
@@ -128,7 +134,8 @@
   }
 
   function toggleExamAnswer(btn) {
-    const hidden = btn.parentElement.nextElementSibling.nextElementSibling;
+    const hidden = btn.closest('.q-card')?.querySelector('.q-hidden');
+    if (!hidden) return;
     if (hidden.classList.contains('q-hidden')) {
       hidden.classList.remove('q-hidden');
       btn.textContent = '收起解答';
