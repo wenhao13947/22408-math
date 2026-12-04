@@ -54,12 +54,18 @@ def find_math_delimiter_issues(numbered_lines):
                 else:
                     stack.pop()
         inline_dollar_open = False
-        for match in dollar_re.finditer(visible):
-            token = match.group(0)
-            if token == "$$":
-                display_dollar_open = None if display_dollar_open else number
-            else:
-                inline_dollar_open = not inline_dollar_open
+        # Display delimiters are standalone lines in the repository standard.
+        # Remove $ tokens before checking inline $ pairs so they cannot be
+        # miscounted as two independent inline delimiters.
+        if visible.strip() == "$":
+            display_dollar_open = None if display_dollar_open else number
+            continue
+        inline_visible = dollar_re.sub(
+            lambda match: "" if match.group(0) == "$" else "$",
+            visible,
+        )
+        for _ in dollar_re.finditer(inline_visible):
+            inline_dollar_open = not inline_dollar_open
         if inline_dollar_open:
             issues.append((number, "ERROR", "行内数学定界符 $ 未闭合"))
     if display_dollar_open is not None:
