@@ -93,7 +93,9 @@ try {
   await page.waitForFunction(count => document.querySelector('#examStats').textContent.includes(`共 ${count} 题`), allYearChoiceCount);
   assert.equal(await page.locator('#examQuestions .q-card').count(), Math.min(20, allYearChoiceCount), 'combined year/type filter must show the expected first page');
 
-  await page.locator('#sec-exambank .type-btn').filter({ hasText: '全部' }).click();
+  await page.locator('#sec-exambank .type-btn').first().click();
+  const resetState = await page.evaluate(() => ({ stats: document.querySelector('#examStats')?.textContent, activeYear: document.querySelector('#yearScroll .year-btn.active')?.textContent, activeType: document.querySelector('#sec-exambank .type-btn.active')?.textContent }));
+  console.log('filter_reset_state=' + JSON.stringify(resetState));
   await page.waitForFunction(count => document.querySelector('#examStats').textContent.includes(`共 ${count} 题`), data.length);
   const answerButton = page.locator('#examQuestions .q-toggle').first();
   await answerButton.click();
