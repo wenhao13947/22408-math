@@ -61,5 +61,25 @@ class GitHubMathMigrationTests(unittest.TestCase):
         self.assertEqual(0, stats["changed_lines"])
 
 
+
+    def test_bold_label_followed_by_chinese_gets_boundary_space(self):
+        source = "**标签：**中文内容\\n"
+        converted, stats = MODULE.convert_text(source)
+        self.assertEqual("**标签：** 中文内容\\n", converted)
+        self.assertEqual(1, stats["emphasis_fixes"])
+
+    def test_bold_label_followed_by_latin_gets_boundary_space(self):
+        source = "**Label:**content\\n"
+        converted, stats = MODULE.convert_text(source)
+        self.assertEqual("**Label:** content\\n", converted)
+        self.assertEqual(1, stats["emphasis_fixes"])
+
+    def test_bold_marker_inside_inline_code_is_preserved(self):
+        tick = chr(96)
+        source = "Use " + tick + "**标签：**中文" + tick + " literally.\\n"
+        converted, stats = MODULE.convert_text(source)
+        self.assertEqual(source, converted)
+        self.assertEqual(0, stats["emphasis_fixes"])
+
 if __name__ == "__main__":
     unittest.main()
