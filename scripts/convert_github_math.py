@@ -15,28 +15,36 @@ WORD_CHAR_RE = re.compile(r"[A-Za-z0-9\u3400-\u9fff]")
 
 
 def fix_emphasis_boundaries(text: str) -> tuple[str, int]:
-    """Normalize paired strong-emphasis markers and their spacing."""
+    """Normalize only the content inside correctly paired strong-emphasis spans."""
     markers = {"**": [], "__": []}
     for match in EMPHASIS_MARKER_RE.finditer(text):
         markers[match.group(0)].append(match)
-    insertions = []
-    for spans in markers.values():
-        for index in range(1, len(spans), 2):
-            close = spans[index]
-            if close.end() < len(text) and WORD_CHAR_RE.match(text[close.end():]):
-                insertions.append(close.end())
-    for position in sorted(insertions, reverse=True):
-        text = text[:position] + " " + text[position:]
 
-    fixes = len(insertions)
-    for pattern, replacement in (
-        (r"\*\*[ \t]+([^*\n]+?)\*\*", r"**\1**"),
-        (r"\*\*([^*\n]+?)[ \t]+\*\*", r"**\1**"),
-        (r"__[ \t]+([^_\n]+?)__", r"__\1__"),
-        (r"__([^_\n]+?)[ \t]+__", r"__\1__"),
-    ):
-        text, count = re.subn(pattern, replacement, text)
-        fixes += count
+    edits: list[tuple[int, int, str]] = []
+    fixes = 0
+    for spans in markers.values():
+        for index in range(0, len(spans) - 1, 2):
+            opening, closing = spans[index], spans[index + 1]
+            inner_start, inner_end = opening.end(), closing.start()
+            if inner_start >= inner_end:
+                continue
+
+            leading = re.match(r"[ \t]+", text[inner_start:inner_end])
+            if leading:
+                edits.append((inner_start, inner_start + len(leading.group(0)), " "))
+                fixes += 1
+
+            trailing = re.search(r"[ \t]+$", text[inner_start:inner_end])
+            if trailing:
+                edits.append((inner_start + trailing.start(), inner_end, " "))
+                fixes += 1
+
+            if closing.end() < len(text) and WORD_CHAR_RE.match(text[closing.end():]):
+                edits.append((closing.end(), closing.end(), " "))
+                fixes += 1
+
+    for start, end, replacement in sorted(edits, key=lambda item: (item[0], item[1]), reverse=True):
+        text = text[:start] + replacement + text[end:]
     return text, fixes
 
 
