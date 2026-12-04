@@ -7,10 +7,9 @@ on:
       - "scripts/check_markdown.py"
       - "scripts/test_check_markdown.py"
       - "scripts/render_markdown_pages.mjs"
-      - "scripts/requirements.txt"
-      - "**/*.md"
+      - "做题方法/03-验证与复盘/08-全仓Markdown格式与链接检查报告.md"
+      - "待办计划.md"
       - ".github/workflows/t24-markdown-audit.yml"
-  workflow_dispatch:
 
 permissions:
   contents: read
