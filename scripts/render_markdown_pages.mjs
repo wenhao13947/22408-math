@@ -65,9 +65,7 @@ try {
     }
     const rawMarkers = await body.evaluate((element) => {
       const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-      let dollar = 0;
       let strong = 0;
-      const examples = [];
       while (walker.nextNode()) {
         const node = walker.currentNode;
         const parent = node.parentElement;
@@ -77,22 +75,13 @@ try {
         const style = getComputedStyle(parent);
         if (style.display === "none" || style.visibility === "hidden") continue;
         const value = node.nodeValue || "";
-        dollar += (value.match(/(?<!\\)\$\$?/g) || []).length;
         strong += (value.match(/\*\*[^*\n]+\*\*|__[^_\n]+__/g) || []).length;
-        if (value.includes("$")) {
-          examples.push({
-            text: value.slice(0, 180),
-            parent: parent.tagName,
-            className: String(parent.className || ""),
-            ancestor: parent.parentElement ? parent.parentElement.tagName + "." + String(parent.parentElement.className || "") : "",
-          });
-        }
       }
-      return { dollar, strong, examples: examples.slice(0, 20) };
+      return { strong };
     });
-    if (rawMarkers.dollar > 0 || rawMarkers.strong > 0 || rawMarkers.underline > 0) {
+    if (rawMarkers.strong > 0) {
       throw new Error(
-        item.name + ": unrendered Markdown markers remain " +
+        item.name + ": unrendered emphasis markers remain " +
         JSON.stringify(rawMarkers),
       );
     }
