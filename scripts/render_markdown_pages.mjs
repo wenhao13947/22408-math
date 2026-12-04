@@ -65,23 +65,41 @@ try {
     }
     const rawMarkers = await body.evaluate((element) => {
       const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      let dollar = 0;
       let strong = 0;
+      const examples = [];
       while (walker.nextNode()) {
         const node = walker.currentNode;
         const parent = node.parentElement;
-        if (!parent || parent.closest("code, pre, mjx-container, .katex, math, [class~='math'], [class*='math-'], [data-math-style], [aria-hidden='true']")) {
+        if (!parent || parent.closest("code, pre, mjx-container, .katex, math, [aria-hidden='true']")) {
+          continue;
+        }
+        const mathWrapper = parent.closest("[class~='math'], [class*='math-'], [data-math-style]");
+        if (mathWrapper && mathWrapper.querySelector("mjx-container, .katex, math")) {
           continue;
         }
         const style = getComputedStyle(parent);
         if (style.display === "none" || style.visibility === "hidden") continue;
         const value = node.nodeValue || "";
-        strong += (value.match(/\*\*[^*\n]+\*\*|__[^_\n]+__/g) || []).length;
+        const dollarMatches = value.match(/(?<!\\)\$\$?/g) || [];
+        const strongMatches = value.match(/\*\*[^*\n]+\*\*|__[^_\n]+__/g) || [];
+        dollar += dollarMatches.length;
+        strong += strongMatches.length;
+        if (dollarMatches.length || strongMatches.length) {
+          examples.push({
+            text: value.slice(0, 180),
+            parent: parent.tagName,
+            className: String(parent.className || ""),
+            mathWrapper: mathWrapper ? String(mathWrapper.className || "") : null,
+            hasRenderedMath: Boolean(mathWrapper?.querySelector("mjx-container, .katex, math")),
+          });
+        }
       }
-      return { strong };
+      return { dollar, strong, examples: examples.slice(0, 20) };
     });
-    if (rawMarkers.strong > 0) {
+    if (rawMarkers.dollar > 0 || rawMarkers.strong > 0) {
       throw new Error(
-        item.name + ": unrendered emphasis markers remain " +
+        item.name + ": unrendered Markdown markers remain " +
         JSON.stringify(rawMarkers),
       );
     }
