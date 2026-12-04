@@ -100,6 +100,12 @@ class GitHubMathMigrationTests(unittest.TestCase):
         converted, _ = MODULE.convert_text(source)
         self.assertEqual("| **总分** | **100** |\n", converted)
 
+    def test_bold_markers_trim_trailing_inner_spaces(self):
+        source = "| **100 ** |\\n"
+        converted, _ = MODULE.convert_text(source)
+        self.assertEqual("| **100** |\\n", converted)
+
+
     def test_same_line_display_formula_is_split_into_block(self):
         source = "\\[\\iint_D f(x,y)\\,dA\\]\n"
         converted, _ = MODULE.convert_text(source)
