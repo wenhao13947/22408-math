@@ -36,11 +36,10 @@ def resolve_target(source, raw):
     return candidate, fragment
 
 def find_math_delimiter_issues(numbered_lines):
-    """Find unmatched \\(, \\), \\[, \\] while ignoring escaped TeX linebreaks."""
+    """Check legacy backslash delimiters and balanced inline dollar math."""
     issues, stack = [], []
     token_re = re.compile(r"(?<!\\)\\[()\[\]]")
-    dollar_re = re.compile(r"(?<!\\)(\$\$|\$)")
-    display_dollar_open = None
+    inline_dollar_re = re.compile(r"(?<!\\)(?<!\$)\$(?!\$)")
     for number, line in numbered_lines:
         visible = re.sub(r"\x60+.*?\x60+", "", line)
         for match in token_re.finditer(visible):
@@ -53,35 +52,22 @@ def find_math_delimiter_issues(numbered_lines):
                     issues.append((number, "ERROR", f"数学定界符 {token} 缺少匹配起始符"))
                 else:
                     stack.pop()
-        inline_dollar_open = False
-        # Display delimiters are standalone lines in the repository standard.
-        # Remove $ tokens before checking inline $ pairs so they cannot be
-        # miscounted as two independent inline delimiters.
-        if visible.strip() == "$$":
-            display_dollar_open = None if display_dollar_open else number
-            continue
-        inline_visible = dollar_re.sub(
-            lambda match: "" if match.group(0) == "$$" else "$",
-            visible,
-        )
-        for _ in dollar_re.finditer(inline_visible):
-            inline_dollar_open = not inline_dollar_open
-        if inline_dollar_open:
+        if len(list(inline_dollar_re.finditer(visible))) % 2:
             issues.append((number, "ERROR", "行内数学定界符 $ 未闭合"))
-    if display_dollar_open is not None:
-        issues.append((display_dollar_open, "ERROR", "块级数学定界符 $$ 未闭合"))
     for token, number in stack:
         issues.append((number, "ERROR", f"数学定界符 {token} 未闭合"))
     return issues
 
+
 def find_non_standalone_display_delimiters(numbered_lines):
-    """GitHub block math delimiters must occupy their own Markdown line."""
+    """Repository convention: block math uses GitHub math fences, not $$ markers."""
     issues = []
     for number, line in numbered_lines:
         visible = re.sub(r"\x60+.*?\x60+", "", line)
-        if "$$" in visible and visible.strip() != "$$":
-            issues.append((number, "ERROR", "块级公式定界符 $$ 必须独占一行；表格内公式请使用 $...$"))
+        if "$$" in visible:
+            issues.append((number, "ERROR", "块级公式请使用 GitHub math 代码围栏；正文中禁止使用 $$ 定界符"))
     return issues
+
 
 def find_github_unsupported_math_delimiters(numbered_lines):
     """Reject legacy TeX delimiters that GitHub Markdown displays as plain text."""
@@ -150,6 +136,65 @@ def extract_heading_slugs(source_text):
         slugs.add(base if count == 0 else f"{base}-{count}")
     return slugs
 
+def find_math_fence_issues(source):
+    """Validate non-empty GitHub math fences and basic TeX brace balance."""
+    issues = []
+    lines = source.splitlines()
+    in_fence = False
+    fence_char = None
+    fence_len = 0
+    is_math = False
+    opening_line = 0
+    content = []
+
+    for number, line in enumerate(lines, 1):
+        fence = FENCE_RE.match(line)
+        if fence:
+            token = fence.group(1)
+            info = line[fence.end():].strip()
+            if not in_fence:
+                in_fence = True
+                fence_char = token[0]
+                fence_len = len(token)
+                is_math = info.lower() == "math"
+                opening_line = number
+                content = []
+            elif token[0] == fence_char and len(token) >= fence_len:
+                if is_math:
+                    tex = "\n".join(content)
+                    if not tex.strip():
+                        issues.append((opening_line, "ERROR", "math 代码围栏内容不能为空"))
+                    if "$" in tex or r"\(" in tex or r"\[" in tex:
+                        issues.append((opening_line, "ERROR", "math 代码围栏内不应再次包裹数学定界符"))
+                    balance = 0
+                    escaped = False
+                    for char in tex:
+                        if escaped:
+                            escaped = False
+                            continue
+                        if char == "\\":
+                            escaped = True
+                        elif char == "{":
+                            balance += 1
+                        elif char == "}":
+                            balance -= 1
+                            if balance < 0:
+                                break
+                    if balance != 0:
+                        issues.append((opening_line, "ERROR", "math 代码围栏内 TeX 花括号不平衡"))
+                in_fence = False
+                fence_char = None
+                fence_len = 0
+                is_math = False
+                content = []
+            continue
+        if in_fence and is_math:
+            content.append(line)
+
+    if in_fence and is_math:
+        issues.append((opening_line, "ERROR", "math 代码围栏未闭合"))
+    return issues
+
 def check_file(path):
     rel = path.relative_to(ROOT).as_posix()
     text = path.read_text(encoding="utf-8-sig")
@@ -177,6 +222,7 @@ def check_file(path):
     if in_fence:
         issues.append((len(lines), "ERROR", "代码围栏未闭合"))
     issues.extend(find_math_delimiter_issues(math_lines))
+    issues.extend(find_math_fence_issues(text))
     issues.extend(find_github_unsupported_math_delimiters(math_lines))
     issues.extend(find_non_standalone_display_delimiters(math_lines))
     issues.extend(find_emphasis_boundary_issues(math_lines))
