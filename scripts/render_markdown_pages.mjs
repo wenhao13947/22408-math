@@ -59,13 +59,19 @@ try {
         { timeout: 15000 },
       );
     }
-    const rawDisplayDelimiters = await body.evaluate((element) => {
+    const rawMarkers = await body.evaluate((element) => {
       const clone = element.cloneNode(true);
-      clone.querySelectorAll("code, pre").forEach((node) => node.remove());
-      return (clone.innerText.match(/\$\$/g) || []).length;
+      clone.querySelectorAll("code, pre, mjx-container, .katex, math").forEach((node) => node.remove());
+      return {
+        dollar: (clone.innerText.match(/(?<!\\)\$\$?/g) || []).length,
+        strong: (clone.innerText.match(/\*\*[^*\n]+\*\*/g) || []).length,
+      };
     });
-    if (rawDisplayDelimiters > 0) {
-      throw new Error(item.name + ": " + rawDisplayDelimiters + " unrendered display-math delimiters remain");
+    if (rawMarkers.dollar > 0 || rawMarkers.strong > 0) {
+      throw new Error(
+        item.name + ": unrendered Markdown markers remain " +
+        JSON.stringify(rawMarkers),
+      );
     }
 
     const mathCount = await body.locator("mjx-container, .katex, math").count();
