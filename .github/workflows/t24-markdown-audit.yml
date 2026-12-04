@@ -24,8 +24,10 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.65.2-noble
     steps:
-      - name: Checkout repository
+      - name: Checkout latest master
         uses: actions/checkout@v4
+        with:
+          ref: master
 
       - name: Set up Python
         uses: actions/setup-python@v5
