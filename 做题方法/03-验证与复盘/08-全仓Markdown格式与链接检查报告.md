@@ -68,7 +68,7 @@ GitHub Actions 工作流：`.github/workflows/t24-markdown-audit.yml`。当前�
 ### Run #29
 
 - 运行：[GitHub Actions Run #29](https://github.com/wenhao13947/22408-math/actions/runs/47368669626)
-- 检查提交：`7f5f71291b8c6d84d66dc3e30092086d6768c965`
+- 检查提交：`ed6e4f0c77ed7522aed1dee6935184257698e77f`
 - Markdown 文件数：164
 - 单元测试：该次运行记录为 10 项通过
 - 链接/图片目标错误：0
