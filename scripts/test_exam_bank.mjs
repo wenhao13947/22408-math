@@ -28,7 +28,7 @@ const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://127.0.0.1');
-    const relative = decodeURIComponent(url.pathname).replace(/^\\/+/, '') || 'index.html';
+    const relative = decodeURIComponent(url.pathname.slice(1)) || 'index.html';
     const file = resolve(examRoot, relative);
     if (file !== examRoot && !file.startsWith(examRoot + sep)) {
       res.writeHead(403).end('Forbidden');
