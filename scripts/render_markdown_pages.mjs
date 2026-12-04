@@ -74,24 +74,25 @@ try {
         if (!parent || parent.closest("code, pre, mjx-container, .katex, math, [aria-hidden='true']")) {
           continue;
         }
-        const mathWrapper = parent.closest("[class~='math'], [class*='math-'], [data-math-style]");
-        if (mathWrapper && mathWrapper.querySelector("mjx-container, .katex, math")) {
-          continue;
-        }
         const style = getComputedStyle(parent);
-        if (style.display === "none" || style.visibility === "hidden") continue;
+        if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0") continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        if (range.getClientRects().length === 0) continue;
+
         const value = node.nodeValue || "";
         const dollarMatches = value.match(/(?<!\\)\$\$?/g) || [];
         const strongMatches = value.match(/\*\*[^*\n]+\*\*|__[^_\n]+__/g) || [];
         dollar += dollarMatches.length;
         strong += strongMatches.length;
         if (dollarMatches.length || strongMatches.length) {
+          const mathWrapper = parent.closest("[class~='math'], [class*='math-'], [data-math-style]");
           examples.push({
             text: value.slice(0, 180),
             parent: parent.tagName,
             className: String(parent.className || ""),
             mathWrapper: mathWrapper ? String(mathWrapper.className || "") : null,
-            hasRenderedMath: Boolean(mathWrapper?.querySelector("mjx-container, .katex, math")),
+            renderedMathDescendants: mathWrapper ? mathWrapper.querySelectorAll("mjx-container, .katex, math").length : 0,
           });
         }
       }
