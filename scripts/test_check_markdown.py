@@ -54,6 +54,15 @@ class MathDelimiterTests(unittest.TestCase):
 
 
 
+
+    def test_adjacent_bold_spans_do_not_overlap(self):
+        line = "**积分区域** 与 **被积函数**。"
+        self.assertEqual([], MODULE.find_emphasis_boundary_issues([(1, line)]))
+
+    def test_bold_label_without_space_is_reported(self):
+        line = "**标签：**后续文字"
+        self.assertEqual(1, len(MODULE.find_emphasis_boundary_issues([(1, line)])))
+
     def test_display_math_delimiters_must_be_standalone(self):
         issues = MODULE.find_non_standalone_display_delimiters([(1, "$$ x^2 $$")])
         self.assertEqual(1, len(issues))
