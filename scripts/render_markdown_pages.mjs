@@ -105,29 +105,20 @@ try {
     }
 
     const mathNodes = body.locator("mjx-container, .katex, math");
-    let mathCount = await mathNodes.count();
-    if (item.needsMath) {
-      if (mathCount < 1) {
-        throw new Error(item.name + ": expected rendered math nodes, found " + mathCount);
-      }
+    const mathCount = await mathNodes.count();
+    const displayNodes = body.locator("mjx-container[display='true'], .katex-display, math[display='block']");
+    const displayCount = await displayNodes.count();
+    if (item.needsMath && mathCount < 1) {
+      throw new Error(item.name + ": expected rendered math nodes, found " + mathCount);
+    }
 
-      let processed = 0;
-      for (let pass = 0; pass < 4; pass++) {
-        mathCount = await mathNodes.count();
-        for (; processed < mathCount; processed++) {
-          await mathNodes.nth(processed).scrollIntoViewIfNeeded();
-          await page.waitForTimeout(20);
-        }
-        await page.waitForTimeout(250);
-        const afterPass = await mathNodes.count();
-        if (afterPass === processed) break;
-      }
-      mathCount = await mathNodes.count();
-
-      const sampleIndices = [...new Set([0, Math.floor((mathCount - 1) / 2), mathCount - 1])];
+    const sampleLocator = displayCount > 0 ? displayNodes : mathNodes;
+    const sampleCount = displayCount > 0 ? displayCount : mathCount;
+    if (item.needsMath && sampleCount > 0) {
+      const sampleIndices = [...new Set([0, Math.floor((sampleCount - 1) / 2), sampleCount - 1])];
       for (let sample = 0; sample < sampleIndices.length; sample++) {
         const index = sampleIndices[sample];
-        await mathNodes.nth(index).scrollIntoViewIfNeeded();
+        await sampleLocator.nth(index).scrollIntoViewIfNeeded();
         await page.waitForTimeout(150);
         const suffix = sample === 0 ? "formula" : sample === 1 ? "formula-middle" : "formula-last";
         await page.screenshot({
