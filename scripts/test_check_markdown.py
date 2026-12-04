@@ -55,6 +55,11 @@ class MathDelimiterTests(unittest.TestCase):
 
 
 
+
+    def test_double_underscores_inside_urls_are_not_emphasis(self):
+        line = "[PDF](https://example.com/__local/ABCD/file.pdf)"
+        self.assertEqual([], MODULE.find_emphasis_boundary_issues([(1, line)]))
+
     def test_adjacent_bold_spans_do_not_overlap(self):
         line = "**积分区域** 与 **被积函数**。"
         self.assertEqual([], MODULE.find_emphasis_boundary_issues([(1, line)]))
