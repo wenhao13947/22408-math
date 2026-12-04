@@ -122,6 +122,14 @@ class MathDelimiterTests(unittest.TestCase):
     def test_bold_label_with_space_is_valid(self):
         self.assertEqual([], MODULE.find_emphasis_boundary_issues([(1, "**标签：** 中文内容")]))
 
+    def test_separate_bold_phrases_with_spaces_are_not_false_positive(self):
+        line = "对称性可以减少计算量，但必须同时检查**积分区域** 与**被积函数**。"
+        self.assertEqual([], MODULE.find_emphasis_boundary_issues([(1, line)]))
+
+    def test_bold_label_and_later_bold_sentence_are_not_false_positive(self):
+        line = "**一票否决项：** 本轮发现并修正问题。**本轮未触发一票否决项。** "
+        self.assertEqual([], MODULE.find_emphasis_boundary_issues([(1, line)]))
+
     def test_bold_label_inside_code_span_is_ignored(self):
         tick = chr(96)
         line = "示例 " + tick + "**标签：**中文" + tick + " 保持字面形式"
