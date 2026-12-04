@@ -46,6 +46,12 @@ try {
       fullPage: false,
     });
 
+    if (item.needsMath) {
+      await page.waitForFunction(
+        () => document.querySelectorAll("mjx-container, .katex, math").length > 0,
+        { timeout: 15000 },
+      );
+    }
     const mathCount = await body.locator("mjx-container, .katex, math").count();
     if (item.needsMath) {
       if (mathCount < 1) {
