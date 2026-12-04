@@ -44,6 +44,15 @@ class GitHubMathMigrationTests(unittest.TestCase):
         converted, _ = MODULE.convert_text(source)
         self.assertEqual(source, converted)
 
+
+    def test_standalone_inline_delimiters_become_display_blocks(self):
+        source = "\\(\nx^2+1\n\\)\n"
+        converted, stats = MODULE.convert_text(source)
+        self.assertEqual("$\nx^2+1\n$\n", converted)
+        self.assertEqual(0, stats["inline_open"] + stats["inline_close"])
+        self.assertEqual(1, stats["display_open"])
+        self.assertEqual(1, stats["display_close"])
+
     def test_conversion_is_idempotent(self):
         source = "Inline \\(x\\), block:\n\\[\nx^2\n\\]\n"
         once, _ = MODULE.convert_text(source)
