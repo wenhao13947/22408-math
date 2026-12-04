@@ -111,7 +111,12 @@ try {
   const mobileLayout = await page.evaluate(() => ({
     viewport: window.innerWidth,
     document: document.documentElement.scrollWidth,
-    main: document.querySelector('.main').getBoundingClientRect().width
+    main: document.querySelector('.main').getBoundingClientRect().width,
+    offenders: Array.from(document.querySelectorAll('body *')).map(el => {
+      const rect = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      return { tag: el.tagName, id: el.id, className: String(el.className || ''), right: Math.round(rect.right), width: Math.round(rect.width), overflowX: style.overflowX };
+    }).filter(item => item.right > window.innerWidth + 1 && item.width > 0).slice(0, 12)
   }));
   assert.ok(mobileLayout.document <= mobileLayout.viewport + 1, `mobile page overflows horizontally: ${JSON.stringify(mobileLayout)}`);
 
