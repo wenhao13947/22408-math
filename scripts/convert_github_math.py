@@ -15,7 +15,7 @@ WORD_CHAR_RE = re.compile(r"[A-Za-z0-9\u3400-\u9fff]")
 
 
 def fix_emphasis_boundaries(text: str) -> tuple[str, int]:
-    """Add a space only after a paired strong-emphasis closing marker."""
+    """Normalize paired strong-emphasis markers and their spacing."""
     markers = {"**": [], "__": []}
     for match in EMPHASIS_MARKER_RE.finditer(text):
         markers[match.group(0)].append(match)
@@ -27,7 +27,17 @@ def fix_emphasis_boundaries(text: str) -> tuple[str, int]:
                 insertions.append(close.end())
     for position in sorted(insertions, reverse=True):
         text = text[:position] + " " + text[position:]
-    return text, len(insertions)
+
+    fixes = len(insertions)
+    for pattern, replacement in (
+        (r"\*\*[ \t]+([^*\n]+?)\*\*", r"**\1**"),
+        (r"\*\*([^*\n]+?)[ \t]+\*\*", r"**\1**"),
+        (r"__[ \t]+([^_\n]+?)__", r"__\1__"),
+        (r"__([^_\n]+?)[ \t]+__", r"__\1__"),
+    ):
+        text, count = re.subn(pattern, replacement, text)
+        fixes += count
+    return text, fixes
 
 
 def convert_line(line: str) -> tuple[str, dict[str, int]]:
