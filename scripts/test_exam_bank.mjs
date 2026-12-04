@@ -129,6 +129,7 @@ try {
       return { tag: el.tagName, id: el.id, className: String(el.className || ''), right: Math.round(rect.right), width: Math.round(rect.width), overflowX: style.overflowX };
     }).filter(item => item.right > window.innerWidth + 1 && item.width > 0).slice(0, 12)
   }));
+  console.log('mobile_layout_state=' + JSON.stringify(mobileLayout));
   assert.ok(mobileLayout.document <= mobileLayout.viewport + 1, `mobile page overflows horizontally: ${JSON.stringify(mobileLayout)}`);
 
   assert.deepEqual(pageErrors, [], `browser page errors: ${pageErrors.join('; ')}`);
