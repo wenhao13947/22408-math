@@ -6,8 +6,9 @@ on:
     paths:
       - "scripts/convert_github_math.py"
       - "scripts/check_markdown.py"
-      - "**/*.md"
+      - "scripts/test_check_markdown.py"
       - "scripts/test_convert_github_math.py"
+      - "scripts/requirements.txt"
       - "**/*.md"
       - ".github/workflows/t24-migrate-math.yml"
 
