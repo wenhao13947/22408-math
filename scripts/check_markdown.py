@@ -36,10 +36,13 @@ def resolve_target(source, raw):
     return candidate, fragment
 
 def find_math_delimiter_issues(numbered_lines):
-    """Check legacy backslash delimiters and balanced inline dollar math."""
+    """Check legacy backslash delimiters and balanced inline/block dollar math."""
     issues, stack = [], []
     token_re = re.compile(r"(?<!\\)\\[()\[\]]")
     inline_dollar_re = re.compile(r"(?<!\\)(?<!\$)\$(?!\$)")
+    display_dollar_re = re.compile(r"(?<!\\)\$\$")
+    display_open = None
+
     for number, line in numbered_lines:
         visible = re.sub(r"\x60+.*?\x60+", "", line)
         for match in token_re.finditer(visible):
@@ -52,20 +55,39 @@ def find_math_delimiter_issues(numbered_lines):
                     issues.append((number, "ERROR", f"数学定界符 {token} 缺少匹配起始符"))
                 else:
                     stack.pop()
-        if len(list(inline_dollar_re.finditer(visible))) % 2:
+
+        for _ in display_dollar_re.finditer(visible):
+            if display_open is None:
+                display_open = number
+            else:
+                display_open = None
+
+        inline_visible = display_dollar_re.sub("", visible)
+        if len(list(inline_dollar_re.finditer(inline_visible))) % 2:
             issues.append((number, "ERROR", "行内数学定界符 $ 未闭合"))
+
     for token, number in stack:
         issues.append((number, "ERROR", f"数学定界符 {token} 未闭合"))
+    if display_open is not None:
+        issues.append((display_open, "ERROR", "块级数学定界符 $$ 未闭合"))
     return issues
 
 
 def find_non_standalone_display_delimiters(numbered_lines):
-    """Repository convention: block math uses GitHub math fences, not $$ markers."""
+    """Reject display delimiters embedded in prose; allow GitHub-supported $$ blocks."""
     issues = []
+    display_dollar_re = re.compile(r"(?<!\\)\$\$")
     for number, line in numbered_lines:
         visible = re.sub(r"\x60+.*?\x60+", "", line)
-        if "$$" in visible:
-            issues.append((number, "ERROR", "块级公式请使用 GitHub math 代码围栏；正文中禁止使用 $$ 定界符"))
+        matches = list(display_dollar_re.finditer(visible))
+        if not matches:
+            continue
+        stripped = visible.strip()
+        if stripped == "$$":
+            continue
+        if stripped.startswith("$$") or stripped.endswith("$$"):
+            continue
+        issues.append((number, "ERROR", "块级数学定界符 $$ 不应嵌入普通正文；请另起公式行或使用 GitHub math 代码围栏"))
     return issues
 
 
