@@ -262,6 +262,7 @@ def main() -> int:
         "display_close": 0,
         "emphasis_fixes": 0,
         "inline_spacing_fixes": 0,
+        "display_blocks_to_fences": 0,
         "changed_lines": 0,
     }
 
