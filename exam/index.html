@@ -1101,13 +1101,13 @@ canvas { border: 1px solid rgba(0,0,0,0.06); border-radius: 10px; background: wh
     <h2>&#9998; 练习题库（7个专题 &middot; 46道题）</h2>
     <p>先独立思考再看答案。点击专题切换。</p>
     <div class="tabs" id="exerciseTabs">
-      <button class="tab-btn active" onclick="switchTab('ex','t1')">极限(8)</button>
-      <button class="tab-btn" onclick="switchTab('ex','t2')">导数(8)</button>
-      <button class="tab-btn" onclick="switchTab('ex','t3')">积分(8)</button>
-      <button class="tab-btn" onclick="switchTab('ex','t4')">多元(6)</button>
-      <button class="tab-btn" onclick="switchTab('ex','t5')">微方(6)</button>
-      <button class="tab-btn" onclick="switchTab('ex','t6')">矩阵(5)</button>
-      <button class="tab-btn" onclick="switchTab('ex','t7')">特征值(5)</button>
+      <button class="tab-btn active" onclick="switchTab('ex','t1',this)">极限(8)</button>
+      <button class="tab-btn" onclick="switchTab('ex','t2',this)">导数(8)</button>
+      <button class="tab-btn" onclick="switchTab('ex','t3',this)">积分(8)</button>
+      <button class="tab-btn" onclick="switchTab('ex','t4',this)">多元(6)</button>
+      <button class="tab-btn" onclick="switchTab('ex','t5',this)">微方(6)</button>
+      <button class="tab-btn" onclick="switchTab('ex','t6',this)">矩阵(5)</button>
+      <button class="tab-btn" onclick="switchTab('ex','t7',this)">特征值(5)</button>
     </div>
 
     <!-- 专题一：极限 -->
@@ -1228,7 +1228,7 @@ canvas { border: 1px solid rgba(0,0,0,0.06); border-radius: 10px; background: wh
 <!-- ===================== EXAM BANK ===================== -->
 <div class="section" id="sec-exambank">
   <div class="card">
-    <h2>&#128218; 历年真题库（1987-2026 · 共771题）</h2>
+    <h2>&#128218; 历年真题库</h2>
     <p style="color:var(--text-secondary);font-size:14px;margin-bottom:16px">选择年份和题型进行筛选，点击"查看解答"展开答案与解析。</p>
 
     <div class="exam-filters">
@@ -1401,12 +1401,12 @@ function toggleAnswer(btn) {
   btn.textContent = c.classList.contains('show') ? '收起解答' : '查看解答';
 }
 
-function switchTab(prefix, tab) {
+function switchTab(prefix, tab, button) {
   const container = document.getElementById(prefix + '-' + tab).parentElement;
   container.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
   container.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   document.getElementById(prefix + '-' + tab).classList.add('active');
-  event.target.classList.add('active');
+  if (button) button.classList.add('active');
 }
 
 function searchFormulas() {
