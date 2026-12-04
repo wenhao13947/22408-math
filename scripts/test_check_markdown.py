@@ -44,6 +44,20 @@ class MathDelimiterTests(unittest.TestCase):
         self.assertEqual({"intro", "intro-1"}, MODULE.extract_heading_slugs(source))
 
 
+
+    def test_display_math_delimiters_must_be_standalone(self):
+        issues = MODULE.find_non_standalone_display_delimiters([(1, "$$ x^2 $$")])
+        self.assertEqual(1, len(issues))
+        self.assertIn("独占一行", issues[0][2])
+
+    def test_standalone_display_math_delimiters_are_allowed(self):
+        self.assertEqual([], MODULE.find_non_standalone_display_delimiters([(1, "  $$  ")]))
+
+    def test_display_delimiters_in_inline_code_are_ignored(self):
+        tick = chr(96)
+        line = "Literal " + tick + "$$" + tick + " marker."
+        self.assertEqual([], MODULE.find_non_standalone_display_delimiters([(1, line)]))
+
     def test_github_legacy_math_delimiters_are_rejected(self):
         issues = MODULE.find_github_unsupported_math_delimiters([(1, r"Use \(x+1\) here.")])
         self.assertEqual(1, len(issues))
