@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: t24-markdown-audit-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   markdown-audit:
