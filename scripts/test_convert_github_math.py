@@ -1,0 +1,56 @@
+import importlib.util
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).with_name("convert_github_math.py")
+SPEC = importlib.util.spec_from_file_location("convert_github_math", SCRIPT)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+class GitHubMathMigrationTests(unittest.TestCase):
+    def test_inline_math_is_converted(self):
+        converted, stats = MODULE.convert_text("Value \\(x+1\\) is positive.\n")
+        self.assertEqual("Value $x+1$ is positive.\n", converted)
+        self.assertEqual(1, stats["inline_open"])
+        self.assertEqual(1, stats["inline_close"])
+
+    def test_display_math_is_converted(self):
+        source = "\\[\nx^2+1\n\\]\n"
+        converted, stats = MODULE.convert_text(source)
+        self.assertEqual("$$\nx^2+1\n$$\n", converted)
+        self.assertEqual(1, stats["display_open"])
+        self.assertEqual(1, stats["display_close"])
+
+    def test_tex_linebreak_spacing_is_preserved(self):
+        source = r"\begin{cases}x,&x>0,\\[5pt]0,&x=0.\end{cases}"
+        converted, _ = MODULE.convert_text(source)
+        self.assertEqual(source, converted)
+
+    def test_inline_code_is_preserved(self):
+        tick = chr(96)
+        source = "Use " + tick + r"\(x+1\)" + tick + " literally.\n"
+        converted, _ = MODULE.convert_text(source)
+        self.assertEqual(source, converted)
+
+    def test_fenced_code_is_preserved(self):
+        fence = chr(96) * 3
+        source = fence + "md\n\\(x+1\\)\n\\[x^2\\]\n" + fence + "\n"
+        converted, _ = MODULE.convert_text(source)
+        self.assertEqual(source, converted)
+
+    def test_escaped_backslash_is_not_converted(self):
+        source = r"TeX linebreak \\(not a delimiter)"
+        converted, _ = MODULE.convert_text(source)
+        self.assertEqual(source, converted)
+
+    def test_conversion_is_idempotent(self):
+        source = "Inline \\(x\\), block:\n\\[\nx^2\n\\]\n"
+        once, _ = MODULE.convert_text(source)
+        twice, stats = MODULE.convert_text(once)
+        self.assertEqual(once, twice)
+        self.assertEqual(0, stats["changed_lines"])
+
+
+if __name__ == "__main__":
+    unittest.main()
