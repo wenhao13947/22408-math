@@ -59,6 +59,15 @@ try {
         { timeout: 15000 },
       );
     }
+    const rawDisplayDelimiters = await body.evaluate((element) => {
+      const clone = element.cloneNode(true);
+      clone.querySelectorAll("code, pre").forEach((node) => node.remove());
+      return (clone.innerText.match(/\$\$/g) || []).length;
+    });
+    if (rawDisplayDelimiters > 0) {
+      throw new Error(item.name + ": " + rawDisplayDelimiters + " unrendered display-math delimiters remain");
+    }
+
     const mathCount = await body.locator("mjx-container, .katex, math").count();
     if (item.needsMath) {
       if (mathCount < 1) {
