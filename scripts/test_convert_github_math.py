@@ -81,5 +81,22 @@ class GitHubMathMigrationTests(unittest.TestCase):
         self.assertEqual(source, converted)
         self.assertEqual(0, stats["emphasis_fixes"])
 
+
+    def test_same_line_display_formula_is_split_into_block(self):
+        source = "\\[\\iint_D f(x,y)\\,dA\\]\n"
+        converted, _ = MODULE.convert_text(source)
+        self.assertEqual("$$\n\\iint_D f(x,y)\\,dA\n$$\n", converted)
+
+    def test_display_formula_in_table_becomes_inline_math(self):
+        source = "| Area | Formula |\n|---|---|\n| D | \\[x^2+y^2\\] |\n"
+        converted, _ = MODULE.convert_text(source)
+        self.assertEqual("| Area | Formula |\n|---|---|\n| D | $x^2+y^2$ |\n", converted)
+
+    def test_inline_code_with_display_marker_is_not_split(self):
+        tick = chr(96)
+        source = "Literal " + tick + "$$" + tick + " marker.\n"
+        converted, _ = MODULE.convert_text(source)
+        self.assertEqual(source, converted)
+
 if __name__ == "__main__":
     unittest.main()
