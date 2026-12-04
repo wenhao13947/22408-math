@@ -28,6 +28,15 @@ class MathDelimiterTests(unittest.TestCase):
     def test_balanced_display_dollar_math_across_lines(self):
         self.assertEqual([], MODULE.find_math_delimiter_issues([(1, "$$"), (2, "x+1"), (3, "$$")]))
 
+
+    def test_display_block_does_not_create_unclosed_inline_dollars(self):
+        source = [(1, "$$"), (2, r"0<u_n<\\int_0^1 t^n dt"), (3, "$$")]
+        self.assertEqual([], MODULE.find_math_delimiter_issues(source))
+
+    def test_inline_math_after_display_block_is_checked_independently(self):
+        source = [(1, "$$"), (2, "x+1"), (3, "$$"), (4, "Value $x+1$")]
+        self.assertEqual([], MODULE.find_math_delimiter_issues(source))
+
     def test_unclosed_display_dollar_math_is_reported(self):
         issues = MODULE.find_math_delimiter_issues([(1, "$$"), (2, "x+1")])
         self.assertTrue(any("块级数学定界符" in issue[2] for issue in issues))
