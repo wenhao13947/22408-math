@@ -116,6 +116,76 @@ def convert_line(line: str) -> tuple[str, dict[str, int]]:
     }
 
 
+def convert_display_blocks_to_math_fences(source: str) -> tuple[str, int]:
+    """Convert paired block-dollar delimiters into GitHub-supported math fences."""
+    lines = source.splitlines(keepends=True)
+    output: list[str] = []
+    in_fence = False
+    fence_char: str | None = None
+    fence_len = 0
+    converted_blocks = 0
+    index = 0
+
+    while index < len(lines):
+        line = lines[index]
+        fence = FENCE_RE.match(line)
+        if fence:
+            token = fence.group(1)
+            if not in_fence:
+                in_fence, fence_char, fence_len = True, token[0], len(token)
+            elif token[0] == fence_char and len(token) >= fence_len:
+                in_fence = False
+                fence_char = None
+                fence_len = 0
+            output.append(line)
+            index += 1
+            continue
+
+        if in_fence:
+            output.append(line)
+            index += 1
+            continue
+
+        body = line.rstrip("\r\n")
+        newline = "\r\n" if line.endswith("\r\n") else "\n" if line.endswith("\n") else ""
+        if body.strip() != "$$":
+            output.append(line)
+            index += 1
+            continue
+
+        indent = body[:len(body) - len(body.lstrip())]
+        content: list[str] = []
+        closing = index + 1
+        while closing < len(lines):
+            candidate = lines[closing]
+            candidate_body = candidate.rstrip("\r\n")
+            if candidate_body.strip() == "$$":
+                break
+            content.append(candidate)
+            closing += 1
+
+        if closing >= len(lines):
+            output.append(line)
+            index += 1
+            continue
+
+        while content and not content[0].strip():
+            content.pop(0)
+        while content and not content[-1].strip():
+            content.pop()
+
+        output.append(indent + chr(96) * 3 + "math" + (newline or "\n"))
+        for content_line in content:
+            output.append(content_line)
+            if not content_line.endswith(("\n", "\r")):
+                output.append(newline or "\n")
+        output.append(indent + chr(96) * 3 + (newline or "\n"))
+        converted_blocks += 1
+        index = closing + 1
+
+    return "".join(output), converted_blocks
+
+
 def convert_text(source: str) -> tuple[str, dict[str, int]]:
     lines = source.splitlines(keepends=True)
     output: list[str] = []
@@ -126,6 +196,7 @@ def convert_text(source: str) -> tuple[str, dict[str, int]]:
         "display_close": 0,
         "emphasis_fixes": 0,
         "inline_spacing_fixes": 0,
+        "display_blocks_to_fences": 0,
         "changed_lines": 0,
     }
     in_fence = False
@@ -166,7 +237,9 @@ def convert_text(source: str) -> tuple[str, dict[str, int]]:
             stats[key] += value
         output.append(converted)
 
-    return "".join(output), stats
+    converted_text, display_blocks = convert_display_blocks_to_math_fences("".join(output))
+    stats["display_blocks_to_fences"] += display_blocks
+    return converted_text, stats
 
 
 def markdown_files():
