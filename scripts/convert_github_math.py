@@ -13,6 +13,24 @@ INLINE_CODE_RE = re.compile(r"(\x60+)(.+?)\1")
 EMPHASIS_MARKER_RE = re.compile(r"(?<!\\)(?<!\*)\*\*(?!\*)|(?<!\\)(?<!_)__(?!_)")
 WORD_CHAR_RE = re.compile(r"[A-Za-z0-9\u3400-\u9fff]")
 
+INLINE_DOLLAR_RE = re.compile(r"(?<!\\)(?<!\$)\$(?!\$)([^$\n]+?)(?<!\\)\$(?!\$)")
+
+
+def fix_inline_math_boundaries(text: str) -> tuple[str, int]:
+    """Separate inline math from adjacent CJK/text characters for GitHub rendering."""
+    insertions: set[int] = set()
+    for match in INLINE_DOLLAR_RE.finditer(text):
+        start, end = match.span()
+        before = text[start - 1] if start > 0 else ""
+        after = text[end] if end < len(text) else ""
+        if before and not before.isspace() and before not in "([{":
+            insertions.add(start)
+        if after and not after.isspace() and after.isalnum() and ord(after) > 127:
+            insertions.add(end)
+    for position in sorted(insertions, reverse=True):
+        text = text[:position] + " " + text[position:]
+    return text, len(insertions)
+
 
 def fix_emphasis_boundaries(text: str) -> tuple[str, int]:
     """Normalize paired strong-emphasis markers without overlapping adjacent spans."""
@@ -60,6 +78,7 @@ def convert_line(line: str) -> tuple[str, dict[str, int]]:
     safe, display_open = re.subn(r"(?<!\\)\\\[", "$$", safe)
     safe, display_close = re.subn(r"(?<!\\)\\\]", "$$", safe)
 
+    safe, inline_spacing_fixes = fix_inline_math_boundaries(safe)
     safe, emphasis_fixes = fix_emphasis_boundaries(safe)
 
     if "$$" in safe and safe.strip() != "$$":
@@ -93,6 +112,7 @@ def convert_line(line: str) -> tuple[str, dict[str, int]]:
         "display_open": display_open,
         "display_close": display_close,
         "emphasis_fixes": emphasis_fixes,
+        "inline_spacing_fixes": inline_spacing_fixes,
     }
 
 
@@ -105,6 +125,7 @@ def convert_text(source: str) -> tuple[str, dict[str, int]]:
         "display_open": 0,
         "display_close": 0,
         "emphasis_fixes": 0,
+        "inline_spacing_fixes": 0,
         "changed_lines": 0,
     }
     in_fence = False
@@ -188,7 +209,8 @@ def main() -> int:
         f"Summary: {changed_files} file(s), {totals['changed_lines']} changed line(s), "
         f"{totals['inline_open'] + totals['inline_close']} inline delimiter(s), "
         f"{totals['display_open'] + totals['display_close']} display delimiter(s), "
-        f"{totals['emphasis_fixes']} emphasis boundary fix(es)"
+        f"{totals['emphasis_fixes']} emphasis boundary fix(es), "
+        f"{totals['inline_spacing_fixes']} inline math spacing fix(es)"
     )
     if not args.write:
         print("Dry run only. Re-run with --write to apply the migration.")
