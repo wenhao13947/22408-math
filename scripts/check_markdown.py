@@ -74,6 +74,15 @@ def find_math_delimiter_issues(numbered_lines):
         issues.append((number, "ERROR", f"数学定界符 {token} 未闭合"))
     return issues
 
+def find_non_standalone_display_delimiters(numbered_lines):
+    """GitHub block math delimiters must occupy their own Markdown line."""
+    issues = []
+    for number, line in numbered_lines:
+        visible = re.sub(r"\x60+.*?\x60+", "", line)
+        if "$" in visible and visible.strip() != "$":
+            issues.append((number, "ERROR", "块级公式定界符 $ 必须独占一行；表格内公式请使用 $...$"))
+    return issues
+
 def find_github_unsupported_math_delimiters(numbered_lines):
     """Reject legacy TeX delimiters that GitHub Markdown displays as plain text."""
     issues = []
@@ -156,6 +165,7 @@ def check_file(path):
         issues.append((len(lines), "ERROR", "代码围栏未闭合"))
     issues.extend(find_math_delimiter_issues(math_lines))
     issues.extend(find_github_unsupported_math_delimiters(math_lines))
+    issues.extend(find_non_standalone_display_delimiters(math_lines))
     issues.extend(find_emphasis_boundary_issues(math_lines))
     for number, raw in extract_markdown_links(text):
         target, fragment = resolve_target(path, raw)
