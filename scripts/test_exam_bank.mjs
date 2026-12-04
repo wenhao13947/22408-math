@@ -143,3 +143,5 @@ try {
   if (browser) await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
 }
+
+// Keep this file as the executable regression entrypoint for the T22 browser workflow.
