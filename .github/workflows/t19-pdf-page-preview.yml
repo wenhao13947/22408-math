@@ -24,20 +24,21 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y poppler-utils
 
-      - name: Read PDF metadata and render first eight pages
+      - name: Read PDF metadata and render all 162 pages
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p t19-pdf-preview
           pdfinfo "2027考研数二速成之高数.pdf" | tee t19-pdf-preview/pdfinfo.txt
-          pdftoppm -f 1 -l 8 -jpeg -r 85 -jpegopt quality=72 \
-            "2027考研数二速成之高数.pdf" t19-pdf-preview/page
+          page_count=$(pdfinfo "2027考研数二速成之高数.pdf" | awk '/^Pages:/ {print $2}')
+          echo "page_count=${page_count}" | tee -a t19-pdf-preview/pdfinfo.txt
+          pdftoppm -jpeg -r 75 -jpegopt quality=65 "2027考研数二速成之高数.pdf" t19-pdf-preview/page
           ls -lh t19-pdf-preview
 
       - name: Upload page previews
         uses: actions/upload-artifact@v4
         with:
-          name: t19-higher-math-first-eight-pages
+          name: t19-higher-math-all-pages
           path: t19-pdf-preview/
           if-no-files-found: error
           retention-days: 14
