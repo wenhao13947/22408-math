@@ -1,0 +1,43 @@
+name: T19 PDF page preview
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "2027考研数二速成之高数.pdf"
+      - ".github/workflows/t19-pdf-page-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render-pdf-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install PDF tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
+
+      - name: Read PDF metadata and render first eight pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p t19-pdf-preview
+          pdfinfo "2027考研数二速成之高数.pdf" | tee t19-pdf-preview/pdfinfo.txt
+          pdftoppm -f 1 -l 8 -jpeg -r 85 -jpegopt quality=72 \
+            "2027考研数二速成之高数.pdf" t19-pdf-preview/page
+          ls -lh t19-pdf-preview
+
+      - name: Upload page previews
+        uses: actions/upload-artifact@v4
+        with:
+          name: t19-higher-math-first-eight-pages
+          path: t19-pdf-preview/
+          if-no-files-found: error
+          retention-days: 14
