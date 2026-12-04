@@ -32,6 +32,8 @@ jobs:
           pdfinfo "2027考研数二速成之高数.pdf" | tee t19-pdf-preview/pdfinfo.txt
           page_count=$(pdfinfo "2027考研数二速成之高数.pdf" | awk '/^Pages:/ {print $2}')
           echo "page_count=${page_count}" | tee -a t19-pdf-preview/pdfinfo.txt
+          pdftotext -layout "2027考研数二速成之高数.pdf" t19-pdf-preview/pdf-text.txt
+          wc -c t19-pdf-preview/pdf-text.txt | tee t19-pdf-preview/pdf-text-size.txt
           pdftoppm -jpeg -r 75 -jpegopt quality=65 "2027考研数二速成之高数.pdf" t19-pdf-preview/page
           ls -lh t19-pdf-preview
 
