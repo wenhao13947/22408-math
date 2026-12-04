@@ -35,13 +35,13 @@ const results = [];
 try {
   for (const item of pages) {
     const url = base + item.file.split("/").map(encodeURIComponent).join("/");
-    const response = await page.goto(url, { waitUntil: "networkidle", timeout: 90000 });
+    const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
     if (!response || response.status() !== 200) {
       throw new Error(`${item.name}: HTTP ${response?.status() ?? "no response"} at ${url}`);
     }
 
     const body = page.locator("article.markdown-body, div.markdown-body").first();
-    await body.waitFor({ state: "visible", timeout: 45000 });
+    await body.waitFor({ state: "visible", timeout: 30000 });
     const heading = (await body.locator("h1").first().innerText()).trim();
     const textLength = (await body.innerText()).length;
     if (!heading || textLength < 80) {
