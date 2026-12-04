@@ -1,0 +1,78 @@
+import { chromium } from "playwright";
+import fs from "node:fs";
+import path from "node:path";
+
+const repository = "wenhao13947/22408-math";
+const base = `https://github.com/${repository}/blob/master/`;
+const output = "t24-rendered-pages";
+fs.mkdirSync(output, { recursive: true });
+
+const pages = [
+  { name: "root-readme", file: "README.md", needsMath: false },
+  { name: "method-readme", file: "做题方法/README.md", needsMath: false },
+  { name: "quality-standard", file: "做题方法/00-总纲/00-资料编写与质量验收统一标准.md", needsMath: false },
+  { name: "A05-report", file: "做题方法/01-高数/A05-二重积分/A05-模块交叉验收报告.md", needsMath: true },
+  { name: "linear-algebra-report", file: "做题方法/02-线性代数/线性代数模块交叉验收报告.md", needsMath: true },
+  { name: "exam-report", file: "exam/真题逐年校验报告-2010-2026.md", needsMath: true },
+  { name: "exam-quick-reference", file: "做题方法/04-考场速查/01-通用考场解题流程.md", needsMath: false },
+];
+
+const browser = await chromium.launch({ headless: true });
+const page = await browser.newPage({
+  viewport: { width: 1440, height: 1000 },
+  deviceScaleFactor: 1,
+});
+const results = [];
+
+try {
+  for (const item of pages) {
+    const url = base + item.file.split("/").map(encodeURIComponent).join("/");
+    const response = await page.goto(url, { waitUntil: "networkidle", timeout: 90000 });
+    if (!response || response.status() !== 200) {
+      throw new Error(`${item.name}: HTTP ${response?.status() ?? "no response"} at ${url}`);
+    }
+
+    const body = page.locator("article.markdown-body, div.markdown-body").first();
+    await body.waitFor({ state: "visible", timeout: 45000 });
+    const heading = (await body.locator("h1").first().innerText()).trim();
+    const textLength = (await body.innerText()).length;
+    if (!heading || textLength < 80) {
+      throw new Error(`${item.name}: rendered Markdown body appears incomplete`);
+    }
+
+    await page.screenshot({
+      path: path.join(output, `${item.name}-top.png`),
+      fullPage: false,
+    });
+
+    const mathCount = await body.locator("mjx-container, .katex, math").count();
+    if (item.needsMath) {
+      if (mathCount < 1) {
+        throw new Error(`${item.name}: expected rendered math nodes, found ${mathCount}`);
+      }
+      await body.locator("mjx-container, .katex, math").first().scrollIntoViewIfNeeded();
+      await page.screenshot({
+        path: path.join(output, `${item.name}-formula.png`),
+        fullPage: false,
+      });
+    }
+
+    results.push({
+      name: item.name,
+      file: item.file,
+      http_status: response.status(),
+      heading,
+      rendered_text_characters: textLength,
+      rendered_math_nodes: mathCount,
+    });
+    console.log(JSON.stringify(results[results.length - 1]));
+  }
+
+  fs.writeFileSync(
+    path.join(output, "render-summary.json"),
+    JSON.stringify(results, null, 2) + "\n",
+    "utf8",
+  );
+} finally {
+  await browser.close();
+}
