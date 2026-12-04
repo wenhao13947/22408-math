@@ -120,6 +120,9 @@ try {
     viewport: window.innerWidth,
     document: document.documentElement.scrollWidth,
     main: document.querySelector('.main').getBoundingClientRect().width,
+    card: (() => { const el = document.querySelector('#sec-exambank .card'); const r = el.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width), clientWidth: el.clientWidth, scrollWidth: el.scrollWidth }; })(),
+    filter: (() => { const el = document.querySelector('#yearScroll').parentElement; const r = el.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width), clientWidth: el.clientWidth, scrollWidth: el.scrollWidth, overflowX: getComputedStyle(el).overflowX }; })(),
+    yearScroll: (() => { const el = document.querySelector('#yearScroll'); const r = el.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width), clientWidth: el.clientWidth, scrollWidth: el.scrollWidth, overflowX: getComputedStyle(el).overflowX }; })(),
     offenders: Array.from(document.querySelectorAll('body *')).map(el => {
       const rect = el.getBoundingClientRect();
       const style = getComputedStyle(el);
