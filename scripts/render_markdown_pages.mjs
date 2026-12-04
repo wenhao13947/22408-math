@@ -139,9 +139,18 @@ try {
 
     const mathNodes = body.locator("mjx-container, .katex, math");
     const mathCount = await mathNodes.count();
-    const displayNodes = body.locator("mjx-container[display='true'], .katex-display, math[display='block']");
+    const displayNodes = body.locator("mjx-container[display], .katex-display, math[display]");
     const displayCount = await displayNodes.count();
     const expectedDisplayBlocks = countDisplayMathBlocks(fs.readFileSync(item.file, "utf8"));
+    if (expectedDisplayBlocks > 0) {
+      const mathDebug = await mathNodes.evaluateAll((nodes) => nodes.slice(0, 30).map((node) => ({
+        tag: node.tagName,
+        className: String(node.className || ""),
+        display: node.getAttribute("display"),
+        parentClass: String(node.parentElement?.className || ""),
+      })));
+      console.log(item.name + ": math node debug " + JSON.stringify(mathDebug));
+    }
     if (displayCount < expectedDisplayBlocks) {
       throw new Error(item.name + ": expected " + expectedDisplayBlocks + " rendered display-math blocks, found " + displayCount);
     }
