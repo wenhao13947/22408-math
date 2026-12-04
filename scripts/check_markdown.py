@@ -99,6 +99,7 @@ def find_emphasis_boundary_issues(numbered_lines):
     issues = []
     for number, line in numbered_lines:
         visible = re.sub(r"\x60+.*?\x60+", "", line)
+        visible = re.sub(r"https?://[^\s)>]+", "", visible)
         index = 0
         while index < len(visible) - 1:
             marker = visible[index:index + 2]
