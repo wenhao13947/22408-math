@@ -6,6 +6,7 @@ on:
     paths:
       - "scripts/check_markdown.py"
       - "scripts/test_check_markdown.py"
+      - "scripts/render_markdown_pages.mjs"
       - "scripts/requirements.txt"
       - "**/*.md"
       - ".github/workflows/t24-markdown-audit.yml"
@@ -44,6 +45,28 @@ jobs:
           status=${PIPESTATUS[0]}
           echo "checker_exit_code=${status}" | tee -a t24-markdown-audit.txt
           exit "${status}"
+
+      - name: Set up Node.js for rendered-page verification
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+
+      - name: Capture rendered GitHub Markdown pages
+        run: node scripts/render_markdown_pages.mjs
+
+      - name: Upload rendered-page evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t24-rendered-pages-${{ github.run_number }}
+          path: t24-rendered-pages/
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Upload raw audit output
         if: always()
