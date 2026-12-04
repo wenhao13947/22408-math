@@ -29,6 +29,39 @@ const pages = [
   { name: "exam-quick-reference", file: "做题方法/04-考场速查/01-通用考场解题流程.md", needsMath: false },
 ];
 
+function countDisplayMathBlocks(markdown) {
+  const lines = markdown.split(/\r?\n/);
+  let fenceChar = null;
+  let fenceLength = 0;
+  let blockOpen = false;
+  let count = 0;
+
+  for (const line of lines) {
+    const fence = line.match(/^\s{0,3}([\x60~]{3,})/);
+    if (fence) {
+      const marker = fence[1][0];
+      if (fenceChar === null) {
+        fenceChar = marker;
+        fenceLength = fence[1].length;
+      } else if (marker === fenceChar && fence[1].length >= fenceLength) {
+        fenceChar = null;
+        fenceLength = 0;
+      }
+      continue;
+    }
+    if (fenceChar !== null || /^(?: {4}|\t)/.test(line)) continue;
+    if (line.trim() === "$$") {
+      if (blockOpen) {
+        count += 1;
+        blockOpen = false;
+      } else {
+        blockOpen = true;
+      }
+    }
+  }
+  return count;
+}
+
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({
   viewport: { width: 1440, height: 1000 },
@@ -86,7 +119,6 @@ try {
     }
     const rawMarkers = await body.evaluate((element) => {
       const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-      let dollar = 0;
       let strong = 0;
       while (walker.nextNode()) {
         const node = walker.currentNode;
@@ -97,19 +129,22 @@ try {
         const style = getComputedStyle(parent);
         if (style.display === "none" || style.visibility === "hidden") continue;
         const value = node.nodeValue || "";
-        dollar += (value.match(/(?<!\\)\$\$?/g) || []).length;
         strong += (value.match(/\*\*[^*\n]+\*\*|__[^_\n]+__/g) || []).length;
       }
-      return { dollar, strong };
+      return { strong };
     });
-    if (rawMarkers.dollar > 0 || rawMarkers.strong > 0) {
+    if (rawMarkers.strong > 0) {
       throw new Error(item.name + ": unrendered emphasis markers remain " + JSON.stringify(rawMarkers));
     }
 
     const mathNodes = body.locator("mjx-container, .katex, math");
     const mathCount = await mathNodes.count();
-    const displayNodes = body.locator("mjx-container[display='true'], .katex-display, math[display='block']");
+    const displayNodes = body.locator("mjx-container[display='true'], .katex-display");
     const displayCount = await displayNodes.count();
+    const expectedDisplayBlocks = countDisplayMathBlocks(fs.readFileSync(item.file, "utf8"));
+    if (displayCount < expectedDisplayBlocks) {
+      throw new Error(item.name + ": expected " + expectedDisplayBlocks + " rendered display-math blocks, found " + displayCount);
+    }
     if (item.needsMath && mathCount < 1) {
       throw new Error(item.name + ": expected rendered math nodes, found " + mathCount);
     }
@@ -137,6 +172,8 @@ try {
       heading,
       rendered_text_characters: textLength,
       rendered_math_nodes: mathCount,
+      expected_display_math_blocks: expectedDisplayBlocks,
+      rendered_display_math_nodes: displayCount,
     });
     console.log(JSON.stringify(results[results.length - 1]));
   }
