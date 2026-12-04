@@ -97,12 +97,23 @@ def find_github_unsupported_math_delimiters(numbered_lines):
 def find_emphasis_boundary_issues(numbered_lines):
     """Detect strong-emphasis closing markers glued to following word characters."""
     issues = []
-    pattern = re.compile(r"(\*\*[^*\n]+\*\*|__[^_\n]+__)(?=[A-Za-z0-9\u3400-\u9fff])")
     for number, line in numbered_lines:
         visible = re.sub(r"\x60+.*?\x60+", "", line)
-        if pattern.search(visible):
-            issues.append((number, "ERROR", "加粗标记闭合后紧邻文字，GitHub Markdown 可能按普通文本显示；请在加粗标记后加空格"))
+        index = 0
+        while index < len(visible) - 1:
+            marker = visible[index:index + 2]
+            if marker not in ("**", "__") or (index > 0 and visible[index - 1] == "\\"):
+                index += 1
+                continue
+            closing = visible.find(marker, index + 2)
+            if closing < 0:
+                break
+            after = closing + 2
+            if after < len(visible) and re.match(r"[A-Za-z0-9\u3400-\u9fff]", visible[after]):
+                issues.append((number, "ERROR", "加粗标记闭合后紧邻文字，GitHub Markdown 可能按普通文本显示；请在加粗标记后加空格"))
+            index = after
     return issues
+
 
 def extract_markdown_links(source_text):
     """Extract CommonMark links and images, excluding code spans and fenced blocks."""
