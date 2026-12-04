@@ -48,7 +48,7 @@ class GitHubMathMigrationTests(unittest.TestCase):
     def test_standalone_inline_delimiters_become_display_blocks(self):
         source = "\\(\nx^2+1\n\\)\n"
         converted, stats = MODULE.convert_text(source)
-        self.assertEqual("$\nx^2+1\n$\n", converted)
+        self.assertEqual("$$\nx^2+1\n$$\n", converted)
         self.assertEqual(0, stats["inline_open"] + stats["inline_close"])
         self.assertEqual(1, stats["display_open"])
         self.assertEqual(1, stats["display_close"])
