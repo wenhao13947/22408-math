@@ -89,8 +89,16 @@ try {
 
   await page.locator('#sec-exambank .type-btn').filter({ hasText: '全部' }).click();
   await page.waitForFunction(count => document.querySelector('#examStats').textContent.includes(`共 ${count} 题`), year2026Count);
-  await page.locator('#examQuestions .q-toggle').first().click();
-  assert.equal(await page.locator('#examQuestions .q-card .q-hidden').first().evaluate(el => el.classList.contains('q-hidden')), false);
+  const answerButton = page.locator('#examQuestions .q-toggle').first();
+  await answerButton.click();
+  const answerState = await page.locator('#examQuestions .q-card').first().evaluate(card => ({
+    buttonText: card.querySelector('.q-toggle')?.textContent,
+    hiddenClass: card.querySelector('.q-hidden')?.className,
+    hiddenExists: Boolean(card.querySelector('.q-hidden'))
+  }));
+  console.log('answer_toggle_state=' + JSON.stringify(answerState));
+  assert.equal(answerState.buttonText, '收起解答', 'answer button label should change after click');
+  assert.equal(answerState.hiddenClass?.includes('q-hidden'), false, 'answer panel should be expanded');
 
   await page.evaluate(() => showSection('exercises'));
   await page.locator('#exerciseTabs .tab-btn').nth(1).click();
