@@ -28,6 +28,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install audit dependencies
+        run: python -m pip install -r scripts/requirements.txt
+
       - name: Test Markdown checker
         run: python scripts/test_check_markdown.py
 
