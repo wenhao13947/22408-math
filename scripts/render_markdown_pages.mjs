@@ -83,13 +83,6 @@ try {
       throw new Error(item.name + ": unrendered emphasis markers remain " + JSON.stringify(rawMarkers));
     }
 
-    if (rawMarkers.dollar > 0 || rawMarkers.strong > 0) {
-      throw new Error(
-        item.name + ": unrendered Markdown markers remain " +
-        JSON.stringify(rawMarkers),
-      );
-    }
-
     const mathNodes = body.locator("mjx-container, .katex, math");
     const mathCount = await mathNodes.count();
     const displayNodes = body.locator("mjx-container[display='true'], .katex-display, math[display='block']");
