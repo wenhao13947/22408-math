@@ -1,0 +1,39 @@
+name: T22 Exam bank browser audit
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "exam/**"
+      - "scripts/test_exam_bank.mjs"
+      - ".github/workflows/t22-exam-bank-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t22-exam-bank-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  exam-bank-browser-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Playwright
+        run: npm install --no-save --no-package-lock playwright@1.56.1
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run data and browser interaction tests
+        run: node scripts/test_exam_bank.mjs
