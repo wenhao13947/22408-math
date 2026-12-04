@@ -28,6 +28,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Test Markdown checker
+        run: python scripts/test_check_markdown.py
+
       - name: Run repository-wide Markdown checker
         shell: bash
         run: |
