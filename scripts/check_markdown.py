@@ -95,22 +95,27 @@ def find_github_unsupported_math_delimiters(numbered_lines):
 
 
 def find_emphasis_boundary_issues(numbered_lines):
-    """Detect strong-emphasis closing markers glued to following word characters."""
+    """Detect malformed strong-emphasis boundaries without overlapping adjacent spans."""
     issues = []
     marker_re = re.compile(r"(?<!\\)(?<!\*)\*\*(?!\*)|(?<!\\)(?<!_)__(?!_)")
     word_re = re.compile(r"[A-Za-z0-9\u3400-\u9fff]")
     for number, line in numbered_lines:
         visible = re.sub(r"\x60+.*?\x60+", "", line)
+        visible = re.sub(r"https?://[^\s)>]+", "", visible)
         markers = {"**": [], "__": []}
         for match in marker_re.finditer(visible):
             markers[match.group(0)].append(match)
         for spans in markers.values():
-            for index in range(1, len(spans), 2):
-                close = spans[index]
-                if close.end() < len(visible) and word_re.match(visible[close.end():]):
-                    issues.append((number, "ERROR", "加粗标记闭合后紧邻文字，GitHub Markdown 可能按普通文本显示；请在加粗标记后加空格"))
+            for index in range(0, len(spans) - 1, 2):
+                opening, closing = spans[index], spans[index + 1]
+                inner = visible[opening.end():closing.start()]
+                has_inner_boundary_space = bool(inner) and (inner[0].isspace() or inner[-1].isspace())
+                touches_following_text = closing.end() < len(visible) and word_re.match(visible[closing.end():])
+                if has_inner_boundary_space or touches_following_text:
+                    issues.append((number, "ERROR", "加粗标记边界含空格或闭合后紧邻文字，GitHub Markdown 可能无法正确渲染"))
                     break
     return issues
+
 
 def extract_markdown_links(source_text):
     """Extract CommonMark links and images, excluding code spans and fenced blocks."""
