@@ -188,6 +188,7 @@ def main() -> int:
         "display_open": 0,
         "display_close": 0,
         "emphasis_fixes": 0,
+        "inline_spacing_fixes": 0,
         "changed_lines": 0,
     }
 
