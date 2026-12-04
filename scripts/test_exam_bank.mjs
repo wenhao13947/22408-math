@@ -123,16 +123,7 @@ try {
     card: (() => { const el = document.querySelector('#sec-exambank .card'); const r = el.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width), clientWidth: el.clientWidth, scrollWidth: el.scrollWidth }; })(),
     filter: (() => { const el = document.querySelector('#yearScroll').parentElement; const r = el.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width), clientWidth: el.clientWidth, scrollWidth: el.scrollWidth, overflowX: getComputedStyle(el).overflowX }; })(),
     yearScroll: (() => { const el = document.querySelector('#yearScroll'); const r = el.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width), clientWidth: el.clientWidth, scrollWidth: el.scrollWidth, overflowX: getComputedStyle(el).overflowX }; })(),
-    cardChildren: Array.from(document.querySelector('#sec-exambank .card').children).map(el => { const r = el.getBoundingClientRect(); return { tag: el.tagName, id: el.id, className: String(el.className || ''), left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width), clientWidth: el.clientWidth, scrollWidth: el.scrollWidth, overflowX: getComputedStyle(el).overflowX }; }),
-    questionCards: Array.from(document.querySelectorAll('#examQuestions .q-card')).map((el, i) => { const r = el.getBoundingClientRect(); return { index: i, left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width), clientWidth: el.clientWidth, scrollWidth: el.scrollWidth, overflowX: getComputedStyle(el).overflowX }; }).sort((a,b) => b.scrollWidth-a.scrollWidth).slice(0, 6),
-    questionChildren: Array.from(document.querySelector('#examQuestions').children).map(el => { const r = el.getBoundingClientRect(); return { tag: el.tagName, className: String(el.className || ''), left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width), clientWidth: el.clientWidth, scrollWidth: el.scrollWidth, overflowX: getComputedStyle(el).overflowX }; }),
-    offenders: Array.from(document.querySelectorAll('body *')).map(el => {
-      const rect = el.getBoundingClientRect();
-      const style = getComputedStyle(el);
-      return { tag: el.tagName, id: el.id, className: String(el.className || ''), right: Math.round(rect.right), width: Math.round(rect.width), overflowX: style.overflowX };
-    }).filter(item => item.right > window.innerWidth + 1 && item.width > 0).slice(0, 12)
   }));
-  console.log('mobile_layout_state=' + JSON.stringify(mobileLayout));
   assert.ok(mobileLayout.document <= mobileLayout.viewport + 1, `mobile page overflows horizontally: ${JSON.stringify(mobileLayout)}`);
 
   assert.deepEqual(pageErrors, [], `browser page errors: ${pageErrors.join('; ')}`);
