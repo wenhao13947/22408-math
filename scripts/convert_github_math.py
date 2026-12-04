@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Migrate legacy TeX delimiters to GitHub-renderable Markdown math delimiters."""
+from __future__ import annotations
+
+import argparse
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SKIP_DIRS = {".git", ".github", "node_modules", "venv", ".venv"}
+FENCE_RE = re.compile(r"^\s{0,3}(\x60{3,}|~{3,})")
+INLINE_CODE_RE = re.compile(r"(\x60+)(.+?)\1")
+
+
+def convert_line(line: str) -> tuple[str, dict[str, int]]:
+    """Convert math delimiters outside inline code; preserve TeX linebreak spacing."""
+    saved: list[str] = []
+
+    def protect(match: re.Match[str]) -> str:
+        saved.append(match.group(0))
+        return f"\x00INLINE{len(saved) - 1}\x00"
+
+    safe = INLINE_CODE_RE.sub(protect, line)
+    safe, inline_open = re.subn(r"(?<!\\)\\\(", "$", safe)
+    safe, inline_close = re.subn(r"(?<!\\)\\\)", "$", safe)
+    safe, display_open = re.subn(r"(?<!\\)\\\[", "$$", safe)
+    safe, display_close = re.subn(r"(?<!\\)\\\]", "$$", safe)
+
+    for index, code in enumerate(saved):
+        safe = safe.replace(f"\x00INLINE{index}\x00", code)
+
+    return safe, {
+        "inline_open": inline_open,
+        "inline_close": inline_close,
+        "display_open": display_open,
+        "display_close": display_close,
+    }
+
+
+def convert_text(source: str) -> tuple[str, dict[str, int]]:
+    lines = source.splitlines(keepends=True)
+    output: list[str] = []
+    stats = {
+        "inline_open": 0,
+        "inline_close": 0,
+        "display_open": 0,
+        "display_close": 0,
+        "changed_lines": 0,
+    }
+    in_fence = False
+    fence_char: str | None = None
+    fence_len = 0
+
+    for line in lines:
+        fence = FENCE_RE.match(line)
+        if fence:
+            token = fence.group(1)
+            if not in_fence:
+                in_fence, fence_char, fence_len = True, token[0], len(token)
+            elif token[0] == fence_char and len(token) >= fence_len:
+                in_fence = False
+            output.append(line)
+            continue
+
+        if in_fence:
+            output.append(line)
+            continue
+
+        converted, counts = convert_line(line)
+        if converted != line:
+            stats["changed_lines"] += 1
+        for key, value in counts.items():
+            stats[key] += value
+        output.append(converted)
+
+    return "".join(output), stats
+
+
+def markdown_files():
+    return sorted(
+        path for path in ROOT.rglob("*.md")
+        if not any(part in SKIP_DIRS for part in path.relative_to(ROOT).parts)
+    )
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--write", action="store_true", help="write converted files; otherwise dry-run")
+    args = parser.parse_args()
+
+    changed_files = 0
+    totals = {
+        "inline_open": 0,
+        "inline_close": 0,
+        "display_open": 0,
+        "display_close": 0,
+        "changed_lines": 0,
+    }
+
+    for path in markdown_files():
+        source = path.read_text(encoding="utf-8-sig")
+        converted, stats = convert_text(source)
+        if converted == source:
+            continue
+
+        changed_files += 1
+        for key, value in stats.items():
+            totals[key] += value
+        print(f"{path.relative_to(ROOT).as_posix()}: {stats['changed_lines']} line(s)")
+
+        if args.write:
+            path.write_text(converted, encoding="utf-8", newline="")
+
+    print(
+        f"Summary: {changed_files} file(s), {totals['changed_lines']} changed line(s), "
+        f"{totals['inline_open'] + totals['inline_close']} inline delimiter(s), "
+        f"{totals['display_open'] + totals['display_close']} display delimiter(s)"
+    )
+    if not args.write:
+        print("Dry run only. Re-run with --write to apply the migration.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
