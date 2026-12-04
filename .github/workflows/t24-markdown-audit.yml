@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: t24-markdown-audit-${{ github.ref }}
+  group: t24-markdown-audit-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
