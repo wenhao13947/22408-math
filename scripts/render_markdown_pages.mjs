@@ -139,7 +139,7 @@ try {
 
     const mathNodes = body.locator("mjx-container, .katex, math");
     const mathCount = await mathNodes.count();
-    const displayNodes = body.locator("mjx-container[display='true'], .katex-display");
+    const displayNodes = body.locator("mjx-container[display='true'], .katex-display, math[display='block']");
     const displayCount = await displayNodes.count();
     const expectedDisplayBlocks = countDisplayMathBlocks(fs.readFileSync(item.file, "utf8"));
     if (displayCount < expectedDisplayBlocks) {
