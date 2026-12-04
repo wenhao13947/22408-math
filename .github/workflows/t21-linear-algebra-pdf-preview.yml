@@ -1,0 +1,47 @@
+name: T21 Linear algebra PDF page preview
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "2027考研数学二之线代.pdf"
+      - ".github/workflows/t21-linear-algebra-pdf-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render-pdf-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install PDF tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
+
+      - name: Read PDF metadata, extract text, and render all pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          pdf="2027考研数学二之线代.pdf"
+          mkdir -p t21-pdf-preview
+          pdfinfo "$pdf" | tee t21-pdf-preview/pdfinfo.txt
+          page_count=$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')
+          echo "page_count=${page_count}" | tee -a t21-pdf-preview/pdfinfo.txt
+          pdftotext -layout "$pdf" t21-pdf-preview/pdf-text.txt
+          wc -c t21-pdf-preview/pdf-text.txt | tee t21-pdf-preview/pdf-text-size.txt
+          pdftoppm -jpeg -r 75 -jpegopt quality=65 "$pdf" t21-pdf-preview/page
+          ls -lh t21-pdf-preview
+
+      - name: Upload page previews
+        uses: actions/upload-artifact@v4
+        with:
+          name: t21-linear-algebra-all-pages
+          path: t21-pdf-preview/
+          if-no-files-found: error
+          retention-days: 14
