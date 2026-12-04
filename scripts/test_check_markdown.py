@@ -25,8 +25,9 @@ class MathDelimiterTests(unittest.TestCase):
 
 
 
-    def test_balanced_display_dollar_math_across_lines(self):
-        self.assertEqual([], MODULE.find_math_delimiter_issues([(1, "$$"), (2, "x+1"), (3, "$$")]))
+    def test_display_dollar_markers_are_rejected(self):
+        issues = MODULE.find_non_standalone_display_delimiters([(1, "$"), (2, "x+1"), (3, "$")])
+        self.assertEqual(2, len(issues))
 
 
     def test_display_block_does_not_create_unclosed_inline_dollars(self):
@@ -37,9 +38,9 @@ class MathDelimiterTests(unittest.TestCase):
         source = [(1, "$$"), (2, "x+1"), (3, "$$"), (4, "Value $x+1$")]
         self.assertEqual([], MODULE.find_math_delimiter_issues(source))
 
-    def test_unclosed_display_dollar_math_is_reported(self):
-        issues = MODULE.find_math_delimiter_issues([(1, "$$"), (2, "x+1")])
-        self.assertTrue(any("块级数学定界符" in issue[2] for issue in issues))
+    def test_unclosed_display_dollar_math_is_rejected(self):
+        issues = MODULE.find_non_standalone_display_delimiters([(1, "$"), (2, "x+1")])
+        self.assertTrue(any("math 代码围栏" in issue[2] for issue in issues))
 
     def test_balanced_inline_dollar_math(self):
         self.assertEqual([], MODULE.find_math_delimiter_issues([(1, "$x+1$")]))
@@ -73,13 +74,29 @@ class MathDelimiterTests(unittest.TestCase):
         line = "**标签：**后续文字"
         self.assertEqual(1, len(MODULE.find_emphasis_boundary_issues([(1, line)])))
 
-    def test_display_math_delimiters_must_be_standalone(self):
-        issues = MODULE.find_non_standalone_display_delimiters([(1, "$$ x^2 $$")])
+    def test_display_dollar_pair_is_rejected(self):
+        issues = MODULE.find_non_standalone_display_delimiters([(1, "$ x^2 $")])
         self.assertEqual(1, len(issues))
-        self.assertIn("独占一行", issues[0][2])
+        self.assertIn("math 代码围栏", issues[0][2])
 
-    def test_standalone_display_math_delimiters_are_allowed(self):
-        self.assertEqual([], MODULE.find_non_standalone_display_delimiters([(1, "  $$  ")]))
+    def test_standalone_display_dollar_is_rejected(self):
+        self.assertEqual(1, len(MODULE.find_non_standalone_display_delimiters([(1, "  $  ")])))
+
+
+    def test_valid_math_fence_is_accepted(self):
+        fence = chr(96) * 3
+        source = fence + "math\n\\frac{a}{b}+x^2\n" + fence + "\n"
+        self.assertEqual([], MODULE.find_math_fence_issues(source))
+
+    def test_unbalanced_math_fence_braces_are_rejected(self):
+        fence = chr(96) * 3
+        source = fence + "math\n\\frac{a}{b\n" + fence + "\n"
+        self.assertTrue(any("花括号不平衡" in issue[2] for issue in MODULE.find_math_fence_issues(source)))
+
+    def test_math_fence_must_not_contain_dollar_delimiters(self):
+        fence = chr(96) * 3
+        source = fence + "math\n$x+1$\n" + fence + "\n"
+        self.assertTrue(any("不应再次包裹" in issue[2] for issue in MODULE.find_math_fence_issues(source)))
 
     def test_display_delimiters_in_inline_code_are_ignored(self):
         tick = chr(96)
@@ -100,14 +117,15 @@ class MathDelimiterTests(unittest.TestCase):
         line = "Use " + tick + r"\(x+1\)" + tick + " as a literal example."
         self.assertEqual([], MODULE.find_github_unsupported_math_delimiters([(1, line)]))
 
-    def test_balanced_display_math(self):
-        self.assertEqual([], MODULE.find_math_delimiter_issues([(1, r"\[x+1\]")]))
+    def test_balanced_legacy_display_math_is_rejected(self):
+        issues = MODULE.find_github_unsupported_math_delimiters([(1, r"\[x+1\]")])
+        self.assertEqual(1, len(issues))
 
     def test_tex_linebreak_spacing_is_not_a_delimiter(self):
         line = r"\begin{cases}x,&x>0,\\[5pt]0,&x=0.\end{cases}"
         self.assertEqual([], MODULE.find_math_delimiter_issues([(1, line)]))
 
-    def test_unclosed_display_math_is_reported(self):
+    def test_unclosed_legacy_display_math_is_reported(self):
         issues = MODULE.find_math_delimiter_issues([(7, r"\[x+1")])
         self.assertEqual(1, len(issues))
         self.assertIn("未闭合", issues[0][2])
