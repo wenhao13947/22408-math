@@ -74,6 +74,18 @@ class GitHubMathMigrationTests(unittest.TestCase):
         self.assertEqual("**Label:** content\\n", converted)
         self.assertEqual(1, stats["emphasis_fixes"])
 
+    def test_separate_bold_phrases_with_spaces_are_preserved(self):
+        source = "检查**积分区域** 与**被积函数**。\\n"
+        converted, stats = MODULE.convert_text(source)
+        self.assertEqual(source, converted)
+        self.assertEqual(0, stats["emphasis_fixes"])
+
+    def test_bold_label_and_later_bold_sentence_are_preserved(self):
+        source = "**一票否决项：** 本轮发现并修正问题。**本轮未触发一票否决项。** \\n"
+        converted, stats = MODULE.convert_text(source)
+        self.assertEqual(source, converted)
+        self.assertEqual(0, stats["emphasis_fixes"])
+
     def test_bold_marker_inside_inline_code_is_preserved(self):
         tick = chr(96)
         source = "Use " + tick + "**标签：**中文" + tick + " literally.\\n"
