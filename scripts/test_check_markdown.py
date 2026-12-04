@@ -23,6 +23,18 @@ class MathDelimiterTests(unittest.TestCase):
         source = "[guide](docs/chapter_(a).md)\n"
         self.assertEqual([(1, "docs/chapter_(a).md")], MODULE.extract_markdown_links(source))
 
+
+    def test_balanced_inline_dollar_math(self):
+        self.assertEqual([], MODULE.find_math_delimiter_issues([(1, "$x+1$")]))
+
+    def test_unclosed_inline_dollar_math_is_reported(self):
+        issues = MODULE.find_math_delimiter_issues([(2, "$x+1")])
+        self.assertTrue(any("行内数学定界符" in issue[2] for issue in issues))
+
+    def test_duplicate_heading_slugs_get_suffixes(self):
+        source = "# Intro\n\n# Intro\n"
+        self.assertEqual({"intro", "intro-1"}, MODULE.extract_heading_slugs(source))
+
     def test_balanced_display_math(self):
         self.assertEqual([], MODULE.find_math_delimiter_issues([(1, r"\[x+1\]")]))
 
