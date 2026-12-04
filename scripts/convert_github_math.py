@@ -39,14 +39,16 @@ def convert_line(line: str) -> tuple[str, dict[str, int]]:
             inline_open += shift_open
             inline_close += shift_close
         else:
-            parts = safe.split("$$")
+            line_ending = "\r\n" if safe.endswith("\r\n") else "\n" if safe.endswith("\n") else ""
+            body = safe[:-len(line_ending)] if line_ending else safe
+            parts = body.split("$$")
             normalized = []
             for index, part in enumerate(parts):
                 if part.strip():
                     normalized.append(part.strip())
                 if index < len(parts) - 1:
                     normalized.append("$$")
-            safe = "\n".join(normalized)
+            safe = "\n".join(normalized) + line_ending
 
     for index, code in enumerate(saved):
         safe = safe.replace(f"\x00INLINE{index}\x00", code)
