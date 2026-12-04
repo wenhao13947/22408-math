@@ -80,7 +80,7 @@ def find_non_standalone_display_delimiters(numbered_lines):
     for number, line in numbered_lines:
         visible = re.sub(r"\x60+.*?\x60+", "", line)
         if "$$" in visible and visible.strip() != "$$":
-            issues.append((number, "ERROR", "块级公式定界符 $ 必须独占一行；表格内公式请使用 $...$"))
+            issues.append((number, "ERROR", "块级公式定界符 $$ 必须独占一行；表格内公式请使用 $...$"))
     return issues
 
 def find_github_unsupported_math_delimiters(numbered_lines):
@@ -90,7 +90,7 @@ def find_github_unsupported_math_delimiters(numbered_lines):
     for number, line in numbered_lines:
         visible = re.sub(r"\x60+.*?\x60+", "", line)
         if token_re.search(visible):
-            issues.append((number, "ERROR", "GitHub 公式请使用 $...$ 或 $...$，不要使用 \\(...\\) / \\[...\\]"))
+            issues.append((number, "ERROR", "GitHub 公式请使用 $...$ 或 $$...$$，不要使用 \\(...\\) / \\[...\\]"))
     return issues
 
 
