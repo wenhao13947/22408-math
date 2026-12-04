@@ -57,6 +57,27 @@ try {
       fullPage: false,
     });
 
+    if (item.name === "A05-J01") {
+      const target = body.locator("p").filter({ hasText: "把外层变量视为常数" }).first();
+      if (await target.count()) {
+        await target.scrollIntoViewIfNeeded();
+        await page.screenshot({
+          path: path.join(output, "A05-J01-inline-math-debug.png"),
+          fullPage: false,
+        });
+      }
+    }
+    if (item.name === "A03-report") {
+      const target = body.locator("li").filter({ hasText: "三角代换" }).first();
+      if (await target.count()) {
+        await target.scrollIntoViewIfNeeded();
+        await page.screenshot({
+          path: path.join(output, "A03-report-inline-math-debug.png"),
+          fullPage: false,
+        });
+      }
+    }
+
     if (item.needsMath) {
       await page.waitForFunction(
         () => document.querySelectorAll("mjx-container, .katex, math").length > 0,
