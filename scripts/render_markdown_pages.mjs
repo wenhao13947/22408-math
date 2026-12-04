@@ -21,6 +21,8 @@ const pages = [
   { name: "A03-report", file: "做题方法/01-高数/A03-一元函数积分学/A03-模块交叉验收报告.md", needsMath: true },
   { name: "A04-report", file: "做题方法/01-高数/A04-多元函数微分学/A04-模块交叉验收报告.md", needsMath: true },
   { name: "A06-J05", file: "做题方法/01-高数/A06-常微分方程/05-可降阶微分方程.md", needsMath: true },
+  { name: "A06-report", file: "做题方法/01-高数/A06-常微分方程/A06-模块交叉验收报告.md", needsMath: true },
+  { name: "A06-J06", file: "做题方法/01-高数/A06-常微分方程/06-微分方程应用题.md", needsMath: true },
   { name: "linear-algebra-report", file: "做题方法/02-线性代数/线性代数模块交叉验收报告.md", needsMath: true },
   { name: "exam-report", file: "exam/真题逐年校验报告-2010-2026.md", needsMath: true },
   { name: "exam-quick-reference", file: "做题方法/04-考场速查/01-通用考场解题流程.md", needsMath: false },
