@@ -25,9 +25,10 @@ class MathDelimiterTests(unittest.TestCase):
 
 
 
-    def test_display_dollar_markers_are_rejected(self):
-        issues = MODULE.find_non_standalone_display_delimiters([(1, "$"), (2, "x+1"), (3, "$")])
-        self.assertEqual(2, len(issues))
+    def test_standalone_display_dollar_block_is_accepted(self):
+        source = [(1, "$"), (2, "x+1"), (3, "$")]
+        self.assertEqual([], MODULE.find_math_delimiter_issues(source))
+        self.assertEqual([], MODULE.find_non_standalone_display_delimiters(source))
 
 
     def test_display_block_does_not_create_unclosed_inline_dollars(self):
@@ -39,8 +40,8 @@ class MathDelimiterTests(unittest.TestCase):
         self.assertEqual([], MODULE.find_math_delimiter_issues(source))
 
     def test_unclosed_display_dollar_math_is_rejected(self):
-        issues = MODULE.find_non_standalone_display_delimiters([(1, "$"), (2, "x+1")])
-        self.assertTrue(any("math 代码围栏" in issue[2] for issue in issues))
+        issues = MODULE.find_math_delimiter_issues([(1, "$"), (2, "x+1")])
+        self.assertTrue(any("块级数学定界符" in issue[2] for issue in issues))
 
     def test_balanced_inline_dollar_math(self):
         self.assertEqual([], MODULE.find_math_delimiter_issues([(1, "$x+1$")]))
@@ -74,13 +75,15 @@ class MathDelimiterTests(unittest.TestCase):
         line = "**标签：**后续文字"
         self.assertEqual(1, len(MODULE.find_emphasis_boundary_issues([(1, line)])))
 
-    def test_display_dollar_pair_is_rejected(self):
-        issues = MODULE.find_non_standalone_display_delimiters([(1, "$ x^2 $")])
-        self.assertEqual(1, len(issues))
-        self.assertIn("math 代码围栏", issues[0][2])
+    def test_one_line_display_dollar_block_is_accepted(self):
+        self.assertEqual([], MODULE.find_non_standalone_display_delimiters([(1, "$ x^2 $")]))
 
-    def test_standalone_display_dollar_is_rejected(self):
-        self.assertEqual(1, len(MODULE.find_non_standalone_display_delimiters([(1, "  $  ")])))
+    def test_display_dollars_embedded_in_prose_are_rejected(self):
+        issues = MODULE.find_non_standalone_display_delimiters([(1, "Text $ x^2 $ continues.")])
+        self.assertEqual(1, len(issues))
+
+    def test_standalone_display_dollar_is_accepted(self):
+        self.assertEqual([], MODULE.find_non_standalone_display_delimiters([(1, "  $  ")]))
 
 
     def test_valid_math_fence_is_accepted(self):
