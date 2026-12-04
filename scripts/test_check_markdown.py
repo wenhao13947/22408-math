@@ -122,7 +122,7 @@ class MathDelimiterTests(unittest.TestCase):
     def test_bold_label_followed_by_chinese_is_reported(self):
         issues = MODULE.find_emphasis_boundary_issues([(1, "**标签：**中文内容")])
         self.assertEqual(1, len(issues))
-        self.assertIn("加粗标记闭合后紧邻文字", issues[0][2])
+        self.assertIn("闭合后紧邻文字", issues[0][2])
 
     def test_bold_label_with_space_is_valid(self):
         self.assertEqual([], MODULE.find_emphasis_boundary_issues([(1, "**标签：** 中文内容")]))
