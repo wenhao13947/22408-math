@@ -1,0 +1,47 @@
+name: T24 Markdown audit
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "scripts/check_markdown.py"
+      - ".github/workflows/t24-markdown-audit.yml"
+      - "**/*.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t24-markdown-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  markdown-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run repository-wide Markdown checker
+        shell: bash
+        run: |
+          set +e
+          python scripts/check_markdown.py 2>&1 | tee t24-markdown-audit.txt
+          status=${PIPESTATUS[0]}
+          echo "checker_exit_code=${status}" | tee -a t24-markdown-audit.txt
+          exit "${status}"
+
+      - name: Upload raw audit output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t24-markdown-audit-${{ github.run_number }}
+          path: t24-markdown-audit.txt
+          if-no-files-found: warn
+          retention-days: 30
