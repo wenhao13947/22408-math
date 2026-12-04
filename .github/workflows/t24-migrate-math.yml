@@ -18,6 +18,8 @@ concurrency:
 jobs:
   migrate:
     runs-on: ubuntu-24.04
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
     steps:
       - name: Checkout latest master
         uses: actions/checkout@v4
@@ -37,18 +39,35 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python scripts/convert_github_math.py --write
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          changed=0
-          while IFS= read -r -d '' entry; do
-            file=$(printf '%s' "$entry" | cut -c4-)
-            git add -- "$file"
-            git commit -m "chore: migrate GitHub math delimiters in $file"
-            changed=$((changed + 1))
-          done < <(git status --porcelain -z)
-          if [ "$changed" -gt 0 ]; then
-            git push origin HEAD:master
-          else
-            echo "No legacy math delimiters found."
-          fi
+          for attempt in 1 2 3 4 5; do
+            echo "Migration attempt $attempt"
+            git fetch origin master
+            git reset --hard origin/master
+            find scripts -type d -name __pycache__ -prune -exec rm -rf {} +
+            python scripts/convert_github_math.py --write
+            find scripts -type d -name __pycache__ -prune -exec rm -rf {} +
+            changed=0
+            while IFS= read -r -d '' entry; do
+              file=$(printf '%s' "$entry" | cut -c4-)
+              if [[ "$file" != *.md ]]; then
+                continue
+              fi
+              git add -- "$file"
+              git commit -m "chore: migrate GitHub math delimiters in $file"
+              changed=$((changed + 1))
+            done < <(git status --porcelain -z)
+            if [ "$changed" -eq 0 ]; then
+              echo "No legacy math delimiters found."
+              exit 0
+            fi
+            if git push origin HEAD:master; then
+              echo "Pushed $changed per-file migration commits."
+              exit 0
+            fi
+            echo "Remote advanced during push; retrying from latest master."
+          done
+          echo "Migration push failed after 5 retries."
+          exit 1
+
