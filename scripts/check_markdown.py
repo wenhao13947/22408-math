@@ -56,14 +56,14 @@ def find_math_delimiter_issues(numbered_lines):
         inline_dollar_open = False
         for match in dollar_re.finditer(visible):
             token = match.group(0)
-            if token == "$":
+            if token == "$$":
                 display_dollar_open = None if display_dollar_open else number
             else:
                 inline_dollar_open = not inline_dollar_open
         if inline_dollar_open:
             issues.append((number, "ERROR", "行内数学定界符 $ 未闭合"))
     if display_dollar_open is not None:
-        issues.append((display_dollar_open, "ERROR", "块级数学定界符 $ 未闭合"))
+        issues.append((display_dollar_open, "ERROR", "块级数学定界符 $$ 未闭合"))
     for token, number in stack:
         issues.append((number, "ERROR", f"数学定界符 {token} 未闭合"))
     return issues
