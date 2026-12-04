@@ -62,6 +62,15 @@ function countDisplayMathBlocks(markdown) {
   return count;
 }
 
+
+function countInlineMathExpressions(markdown) {
+  let visible = markdown.replace(/\x60{3}[\s\S]*?\x60{3}/g, "");
+  visible = visible.replace(/\x60[^\x60\n]*\x60/g, "");
+  visible = visible.replace(/^\s*\$\$\s*$/gm, "");
+  const matches = visible.match(/(?<!\\)\$(?!\$)[^$\n]+(?<!\\)\$(?!\$)/g) || [];
+  return matches.length;
+}
+
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({
   viewport: { width: 1440, height: 1000 },
