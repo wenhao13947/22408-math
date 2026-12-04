@@ -94,7 +94,7 @@ try {
   assert.equal(await page.locator('#examQuestions .q-card').count(), Math.min(20, allYearChoiceCount), 'combined year/type filter must show the expected first page');
 
   await page.locator('#sec-exambank .type-btn').filter({ hasText: '全部' }).click();
-  await page.waitForFunction(count => document.querySelector('#examStats').textContent.includes(`共 ${count} 题`), year2026Count);
+  await page.waitForFunction(count => document.querySelector('#examStats').textContent.includes(`共 ${count} 题`), data.length);
   const answerButton = page.locator('#examQuestions .q-toggle').first();
   await answerButton.click();
   const answerState = await page.locator('#examQuestions .q-card').first().evaluate(card => ({
