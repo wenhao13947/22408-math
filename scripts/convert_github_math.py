@@ -10,6 +10,24 @@ ROOT = Path(__file__).resolve().parents[1]
 SKIP_DIRS = {".git", ".github", "node_modules", "venv", ".venv"}
 FENCE_RE = re.compile(r"^\s{0,3}(\x60{3,}|~{3,})")
 INLINE_CODE_RE = re.compile(r"(\x60+)(.+?)\1")
+EMPHASIS_MARKER_RE = re.compile(r"(?<!\\)(?<!\*)\*\*(?!\*)|(?<!\\)(?<!_)__(?!_)")
+WORD_CHAR_RE = re.compile(r"[A-Za-z0-9\u3400-\u9fff]")
+
+
+def fix_emphasis_boundaries(text: str) -> tuple[str, int]:
+    """Add a space only after a paired strong-emphasis closing marker."""
+    markers = {"**": [], "__": []}
+    for match in EMPHASIS_MARKER_RE.finditer(text):
+        markers[match.group(0)].append(match)
+    insertions = []
+    for spans in markers.values():
+        for index in range(1, len(spans), 2):
+            close = spans[index]
+            if close.end() < len(text) and WORD_CHAR_RE.match(text[close.end():]):
+                insertions.append(close.end())
+    for position in sorted(insertions, reverse=True):
+        text = text[:position] + " " + text[position:]
+    return text, len(insertions)
 
 
 def convert_line(line: str) -> tuple[str, dict[str, int]]:
@@ -26,7 +44,7 @@ def convert_line(line: str) -> tuple[str, dict[str, int]]:
     safe, display_open = re.subn(r"(?<!\\)\\\[", "$$", safe)
     safe, display_close = re.subn(r"(?<!\\)\\\]", "$$", safe)
 
-    safe, emphasis_fixes = re.subn(r"(\*\*[^*\n]+\*\*|__[^_\n]+__)(?=[A-Za-z0-9\u3400-\u9fff])", r"\1 ", safe)
+    safe, emphasis_fixes = fix_emphasis_boundaries(safe)
 
     if "$$" in safe and safe.strip() != "$$":
         if safe.lstrip().startswith("|"):
