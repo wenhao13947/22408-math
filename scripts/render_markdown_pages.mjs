@@ -69,7 +69,7 @@ try {
       while (walker.nextNode()) {
         const node = walker.currentNode;
         const parent = node.parentElement;
-        if (!parent || parent.closest("code, pre, mjx-container, .katex, math, [aria-hidden='true']")) {
+        if (!parent || parent.closest("code, pre, mjx-container, .katex, math, [class~='math'], [class*='math-'], [data-math-style], [aria-hidden='true']")) {
           continue;
         }
         const style = getComputedStyle(parent);
