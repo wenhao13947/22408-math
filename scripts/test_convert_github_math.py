@@ -94,6 +94,12 @@ class GitHubMathMigrationTests(unittest.TestCase):
         self.assertEqual(0, stats["emphasis_fixes"])
 
 
+
+    def test_bold_markers_trim_inner_boundary_spaces(self):
+        source = "| **总分** | ** 100** |\n"
+        converted, _ = MODULE.convert_text(source)
+        self.assertEqual("| **总分** | **100** |\n", converted)
+
     def test_same_line_display_formula_is_split_into_block(self):
         source = "\\[\\iint_D f(x,y)\\,dA\\]\n"
         converted, _ = MODULE.convert_text(source)
