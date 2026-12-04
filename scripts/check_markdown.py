@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
+from markdown_it import MarkdownIt
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIP_DIRS = {".git", ".github", "node_modules", "venv", ".venv"}
@@ -56,6 +57,39 @@ def find_math_delimiter_issues(numbered_lines):
         issues.append((number, "ERROR", f"数学定界符 {token} 未闭合"))
     return issues
 
+def extract_markdown_links(source_text):
+    """Extract CommonMark links and images, excluding code spans and fenced blocks."""
+    parser = MarkdownIt("commonmark")
+    links = []
+    for token in parser.parse(source_text):
+        if token.type != "inline" or not token.children:
+            continue
+        line = token.map[0] + 1 if token.map else 1
+        for child in token.children:
+            if child.type in ("link_open", "image"):
+                href = child.attrGet("href")
+                if href:
+                    links.append((line, href))
+    return links
+
+
+def extract_heading_slugs(source_text):
+    """Build GitHub-style heading slugs, including duplicate-heading suffixes."""
+    parser = MarkdownIt("commonmark")
+    slugs, counts = set(), {}
+    tokens = parser.parse(source_text)
+    for index, token in enumerate(tokens):
+        if token.type != "heading_open" or index + 1 >= len(tokens):
+            continue
+        inline = tokens[index + 1]
+        if inline.type != "inline":
+            continue
+        base = slug(inline.content)
+        count = counts.get(base, 0)
+        counts[base] = count + 1
+        slugs.add(base if count == 0 else f"{base}-{count}")
+    return slugs
+
 def check_file(path):
     rel = path.relative_to(ROOT).as_posix()
     text = path.read_text(encoding="utf-8-sig")
@@ -83,26 +117,16 @@ def check_file(path):
     if in_fence:
         issues.append((len(lines), "ERROR", "代码围栏未闭合"))
     issues.extend(find_math_delimiter_issues(math_lines))
-    for number, line in enumerate(lines, 1):
-        if line.lstrip().startswith(("\x60\x60\x60", "~~~")):
+    for number, raw in extract_markdown_links(text):
+        target, fragment = resolve_target(path, raw)
+        if target is None:
             continue
-        for m in LINK_RE.finditer(line):
-            raw = m.group(1).strip("<>")
-            target, fragment = resolve_target(path, raw)
-            if target is None:
-                continue
-            if not target.exists():
-                issues.append((number, "ERROR", f"内部链接目标不存在：{raw}"))
-            elif fragment and target.suffix.lower() == ".md":
-                headings = {slug(x.group(2)) for s in target.read_text(encoding="utf-8-sig").splitlines()
-                            if (x := HEADING_RE.match(s))}
-                if fragment not in headings:
-                    issues.append((number, "WARN", f"目标标题锚点未匹配：{raw}#{fragment}"))
-    refs = {m.group(1).lower(): m.group(2) for m in REF_RE.finditer(text)}
-    for label, raw in refs.items():
-        target, _ = resolve_target(path, raw)
-        if target is not None and not target.exists():
-            issues.append((1, "ERROR", f"引用式链接目标不存在：[{label}] {raw}"))
+        if not target.exists():
+            issues.append((number, "ERROR", f"内部链接目标不存在：{raw}"))
+        elif fragment and target.suffix.lower() == ".md":
+            headings = extract_heading_slugs(target.read_text(encoding="utf-8-sig"))
+            if fragment not in headings:
+                issues.append((number, "WARN", f"目标标题锚点未匹配：{raw}#{fragment}"))
     return rel, issues
 
 def main():
