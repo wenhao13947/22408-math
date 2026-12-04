@@ -68,6 +68,16 @@ def find_math_delimiter_issues(numbered_lines):
         issues.append((number, "ERROR", f"数学定界符 {token} 未闭合"))
     return issues
 
+def find_github_unsupported_math_delimiters(numbered_lines):
+    """Reject legacy TeX delimiters that GitHub Markdown displays as plain text."""
+    issues = []
+    token_re = re.compile(r"(?<!\\)\\[()\[\]]")
+    for number, line in numbered_lines:
+        visible = re.sub(r"\x60+.*?\x60+", "", line)
+        if token_re.search(visible):
+            issues.append((number, "ERROR", "GitHub 公式请使用 $...$ 或 $...$，不要使用 \\(...\\) / \\[...\\]"))
+    return issues
+
 def extract_markdown_links(source_text):
     """Extract CommonMark links and images, excluding code spans and fenced blocks."""
     parser = MarkdownIt("commonmark")
@@ -128,6 +138,7 @@ def check_file(path):
     if in_fence:
         issues.append((len(lines), "ERROR", "代码围栏未闭合"))
     issues.extend(find_math_delimiter_issues(math_lines))
+    issues.extend(find_github_unsupported_math_delimiters(math_lines))
     for number, raw in extract_markdown_links(text):
         target, fragment = resolve_target(path, raw)
         if target is None:
