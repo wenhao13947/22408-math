@@ -31,8 +31,10 @@
   function filterExamType(type) {
     currentType = type;
     currentPage = 1;
-    document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
-    event.target.classList.add('active');
+    const activeLabel = type === 'all' ? '全部' : type;
+    document.querySelectorAll('.type-btn').forEach(b => {
+      b.classList.toggle('active', b.textContent.trim() === activeLabel);
+    });
     renderExamQuestions();
   }
 
