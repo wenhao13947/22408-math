@@ -64,7 +64,7 @@ try {
     }
     const rawMarkers = await body.evaluate((element) => {
       const clone = element.cloneNode(true);
-      clone.querySelectorAll("code, pre, mjx-container, .katex, math").forEach((node) => node.remove());
+      clone.querySelectorAll("code, pre, mjx-container, .katex, math, .math").forEach((node) => node.remove());
       return {
         dollar: (clone.innerText.match(/(?<!\\)\$\$/g) || []).length,
         strong: (clone.innerText.match(/\*\*[^*\n]+\*\*/g) || []).length,
