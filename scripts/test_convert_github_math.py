@@ -15,6 +15,25 @@ class GitHubMathMigrationTests(unittest.TestCase):
         self.assertEqual(1, stats["inline_open"])
         self.assertEqual(1, stats["inline_close"])
 
+    def test_inline_math_after_cjk_punctuation_gets_leading_space(self):
+        source = "积分时，$x$ 是常数；对 y 积分。\\n"
+        converted, stats = MODULE.convert_text(source)
+        self.assertEqual("积分时， $x$ 是常数；对 y 积分。\\n", converted)
+        self.assertEqual(1, stats["inline_spacing_fixes"])
+
+    def test_inline_math_with_adjacent_cjk_text_gets_both_boundaries(self):
+        source = "区域为$x^2<x$，因此积分。\\n"
+        converted, stats = MODULE.convert_text(source)
+        self.assertEqual("区域为 $x^2<x$，因此积分。\\n", converted)
+        self.assertEqual(1, stats["inline_spacing_fixes"])
+
+    def test_inline_math_inside_code_is_not_modified(self):
+        tick = chr(96)
+        source = "示例 " + tick + "$x$" + tick + " 保留。\\n"
+        converted, stats = MODULE.convert_text(source)
+        self.assertEqual(source, converted)
+        self.assertEqual(0, stats["inline_spacing_fixes"])
+
     def test_display_math_is_converted(self):
         source = "\\[\nx^2+1\n\\]\n"
         converted, stats = MODULE.convert_text(source)
