@@ -67,6 +67,7 @@ try {
       const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
       let dollar = 0;
       let strong = 0;
+      const examples = [];
       while (walker.nextNode()) {
         const node = walker.currentNode;
         const parent = node.parentElement;
@@ -78,8 +79,16 @@ try {
         const value = node.nodeValue || "";
         dollar += (value.match(/(?<!\\)\$\$?/g) || []).length;
         strong += (value.match(/\*\*[^*\n]+\*\*|__[^_\n]+__/g) || []).length;
+        if (value.includes("$")) {
+          examples.push({
+            text: value.slice(0, 180),
+            parent: parent.tagName,
+            className: String(parent.className || ""),
+            ancestor: parent.parentElement ? parent.parentElement.tagName + "." + String(parent.parentElement.className || "") : "",
+          });
+        }
       }
-      return { dollar, strong };
+      return { dollar, strong, examples: examples.slice(0, 20) };
     });
     if (rawMarkers.dollar > 0 || rawMarkers.strong > 0 || rawMarkers.underline > 0) {
       throw new Error(
