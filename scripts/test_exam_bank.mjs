@@ -81,11 +81,17 @@ try {
   await page.locator('#yearScroll .year-btn').filter({ hasText: /^2026$/ }).click();
   const year2026Count = countFor('2026');
   await page.waitForFunction(count => document.querySelector('#examStats').textContent.includes(`共 ${count} 题`), year2026Count);
+  assert.ok((await page.locator('#examStats').textContent()).includes('第 1/'), 'changing year must reset pagination to page 1');
 
   await page.locator('#sec-exambank .type-btn').filter({ hasText: '选择题' }).click();
   const year2026ChoiceCount = countFor('2026', '选择题');
   await page.waitForFunction(count => document.querySelector('#examStats').textContent.includes(`共 ${count} 题`), year2026ChoiceCount);
   assert.equal(await page.locator('#examQuestions .q-card').count(), year2026ChoiceCount);
+
+  await page.locator('#yearScroll .year-btn').filter({ hasText: '全部年份' }).click();
+  const allYearChoiceCount = countFor('all', '选择题');
+  await page.waitForFunction(count => document.querySelector('#examStats').textContent.includes(`共 ${count} 题`), allYearChoiceCount);
+  assert.equal(await page.locator('#examQuestions .q-card').count(), Math.min(20, allYearChoiceCount), 'combined year/type filter must show the expected first page');
 
   await page.locator('#sec-exambank .type-btn').filter({ hasText: '全部' }).click();
   await page.waitForFunction(count => document.querySelector('#examStats').textContent.includes(`共 ${count} 题`), year2026Count);
