@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const repository = "wenhao13947/22408-math";
-const ref = process.env.GITHUB_SHA ?? "master";
+const ref = process.env.T24_RENDER_REF ?? "master";
 const base = `https://github.com/${repository}/blob/${ref}/`;
 const output = "t24-rendered-pages";
 fs.mkdirSync(output, { recursive: true });
@@ -86,6 +86,7 @@ try {
     }
     const rawMarkers = await body.evaluate((element) => {
       const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      let dollar = 0;
       let strong = 0;
       while (walker.nextNode()) {
         const node = walker.currentNode;
@@ -96,11 +97,12 @@ try {
         const style = getComputedStyle(parent);
         if (style.display === "none" || style.visibility === "hidden") continue;
         const value = node.nodeValue || "";
+        dollar += (value.match(/(?<!\\)\$\$?/g) || []).length;
         strong += (value.match(/\*\*[^*\n]+\*\*|__[^_\n]+__/g) || []).length;
       }
-      return { strong };
+      return { dollar, strong };
     });
-    if (rawMarkers.strong > 0) {
+    if (rawMarkers.dollar > 0 || rawMarkers.strong > 0) {
       throw new Error(item.name + ": unrendered emphasis markers remain " + JSON.stringify(rawMarkers));
     }
 
