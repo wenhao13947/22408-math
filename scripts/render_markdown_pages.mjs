@@ -63,12 +63,22 @@ try {
       );
     }
     const rawMarkers = await body.evaluate((element) => {
-      const clone = element.cloneNode(true);
-      clone.querySelectorAll("code, pre, mjx-container, .katex, math, .math").forEach((node) => node.remove());
-      return {
-        dollar: (clone.innerText.match(/(?<!\\)\$\$/g) || []).length,
-        strong: (clone.innerText.match(/\*\*[^*\n]+\*\*/g) || []).length,
-      };
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      let dollar = 0;
+      let strong = 0;
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        const parent = node.parentElement;
+        if (!parent || parent.closest("code, pre, mjx-container, .katex, math, [aria-hidden='true']")) {
+          continue;
+        }
+        const style = getComputedStyle(parent);
+        if (style.display === "none" || style.visibility === "hidden") continue;
+        const value = node.nodeValue || "";
+        dollar += (value.match(/(?<!\\)\$\$?/g) || []).length;
+        strong += (value.match(/\*\*[^*\n]+\*\*|__[^_\n]+__/g) || []).length;
+      }
+      return { dollar, strong };
     });
     if (rawMarkers.dollar > 0 || rawMarkers.strong > 0 || rawMarkers.underline > 0) {
       throw new Error(
