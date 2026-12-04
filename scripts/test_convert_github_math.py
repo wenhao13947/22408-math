@@ -37,7 +37,7 @@ class GitHubMathMigrationTests(unittest.TestCase):
     def test_display_math_is_converted(self):
         source = "\\[\nx^2+1\n\\]\n"
         converted, stats = MODULE.convert_text(source)
-        self.assertEqual("$$\nx^2+1\n$$\n", converted)
+        self.assertEqual(chr(96) * 3 + "math\nx^2+1\n" + chr(96) * 3 + "\n", converted)
         self.assertEqual(1, stats["display_open"])
         self.assertEqual(1, stats["display_close"])
 
@@ -128,7 +128,28 @@ class GitHubMathMigrationTests(unittest.TestCase):
     def test_same_line_display_formula_is_split_into_block(self):
         source = "\\[\\iint_D f(x,y)\\,dA\\]\n"
         converted, _ = MODULE.convert_text(source)
-        self.assertEqual("$$\n\\iint_D f(x,y)\\,dA\n$$\n", converted)
+        self.assertEqual(chr(96) * 3 + "math\n\\iint_D f(x,y)\\,dA\n" + chr(96) * 3 + "\n", converted)
+
+
+    def test_existing_multiline_display_block_becomes_math_fence(self):
+        source = "$$\n\\begin{aligned}\nx&=1\\\\\ny&=2\n\\end{aligned}\n$$\n"
+        converted, stats = MODULE.convert_text(source)
+        fence = chr(96) * 3
+        self.assertEqual(fence + "math\n\\begin{aligned}\nx&=1\\\\\ny&=2\n\\end{aligned}\n" + fence + "\n", converted)
+        self.assertEqual(1, stats["display_blocks_to_fences"])
+
+    def test_existing_single_line_display_pair_becomes_math_fence(self):
+        source = "$$x^2+1=2$$\n"
+        converted, _ = MODULE.convert_text(source)
+        fence = chr(96) * 3
+        self.assertEqual(fence + "math\nx^2+1=2\n" + fence + "\n", converted)
+
+    def test_math_fence_is_idempotent(self):
+        fence = chr(96) * 3
+        source = fence + "math\nx^2+1\n" + fence + "\n"
+        converted, stats = MODULE.convert_text(source)
+        self.assertEqual(source, converted)
+        self.assertEqual(0, stats["display_blocks_to_fences"])
 
     def test_display_formula_in_table_becomes_inline_math(self):
         source = "| Area | Formula |\n|---|---|\n| D | \\[x^2+y^2\\] |\n"
