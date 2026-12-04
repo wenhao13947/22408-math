@@ -70,7 +70,7 @@ try {
         strong: (clone.innerText.match(/\*\*[^*\n]+\*\*/g) || []).length,
       };
     });
-    if (rawMarkers.dollar > 0 || rawMarkers.strong > 0) {
+    if (rawMarkers.dollar > 0 || rawMarkers.strong > 0 || rawMarkers.underline > 0) {
       throw new Error(
         item.name + ": unrendered Markdown markers remain " +
         JSON.stringify(rawMarkers),
