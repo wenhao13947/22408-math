@@ -28,6 +28,26 @@ def convert_line(line: str) -> tuple[str, dict[str, int]]:
 
     safe, emphasis_fixes = re.subn(r"(\*\*[^*\n]+\*\*|__[^_\n]+__)(?=[A-Za-z0-9\u3400-\u9fff])", r"\1 ", safe)
 
+    if "$$" in safe and safe.strip() != "$$":
+        if safe.lstrip().startswith("|"):
+            pair_count = safe.count("$$") // 2
+            safe = safe.replace("$$", "$")
+            shift_open = min(display_open, pair_count)
+            shift_close = min(display_close, pair_count)
+            display_open -= shift_open
+            display_close -= shift_close
+            inline_open += shift_open
+            inline_close += shift_close
+        else:
+            parts = safe.split("$$")
+            normalized = []
+            for index, part in enumerate(parts):
+                if part.strip():
+                    normalized.append(part.strip())
+                if index < len(parts) - 1:
+                    normalized.append("$$")
+            safe = "\n".join(normalized)
+
     for index, code in enumerate(saved):
         safe = safe.replace(f"\x00INLINE{index}\x00", code)
 
