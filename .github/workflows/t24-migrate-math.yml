@@ -9,6 +9,7 @@ on:
       - "scripts/test_check_markdown.py"
       - "scripts/test_convert_github_math.py"
       - "scripts/requirements.txt"
+      - "**/*.md"
       - "做题方法/01-高数/A03-一元函数积分学/A03-模块交叉验收报告.md"
       - "做题方法/01-高数/A03-一元函数积分学/01-原函数与不定积分基本方法.md"
       - "做题方法/01-高数/A03-一元函数积分学/03-分部积分与循环积分.md"
