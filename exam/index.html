@@ -232,8 +232,9 @@ canvas { border: 1px solid rgba(0,0,0,0.06); border-radius: 10px; background: wh
   .mindmap-container { flex-direction: column; align-items: flex-start; }
   .mm-branches { margin-left: 20px; margin-top: -4px; }
   .pie-container { flex-direction: column; }
-  .exam-filters { min-width: 0; }
-  .year-scroll { flex: 1 1 100%; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .exam-filters { display: block; width: 100%; max-width: 100%; min-width: 0; overflow: hidden; }
+  .exam-filters .filter-label { display: block; margin-bottom: 6px; }
+  .year-scroll { display: flex; width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; box-sizing: border-box; }
   .year-scroll > .year-btn { flex: 0 0 auto; }
 }
 @media print {
