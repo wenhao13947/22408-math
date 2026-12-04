@@ -93,8 +93,8 @@ try {
   await answerButton.click();
   const answerState = await page.locator('#examQuestions .q-card').first().evaluate(card => ({
     buttonText: card.querySelector('.q-toggle')?.textContent,
-    hiddenClass: card.querySelector('.q-hidden')?.className,
-    hiddenExists: Boolean(card.querySelector('.q-hidden'))
+    hiddenClass: card.querySelector('.q-header')?.nextElementSibling?.nextElementSibling?.className,
+    hiddenExists: Boolean(card.querySelector('.q-header')?.nextElementSibling?.nextElementSibling)
   }));
   console.log('answer_toggle_state=' + JSON.stringify(answerState));
   assert.equal(answerState.buttonText, '收起解答', 'answer button label should change after click');
