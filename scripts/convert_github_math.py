@@ -15,37 +15,35 @@ WORD_CHAR_RE = re.compile(r"[A-Za-z0-9\u3400-\u9fff]")
 
 
 def fix_emphasis_boundaries(text: str) -> tuple[str, int]:
-    """Normalize only the content inside correctly paired strong-emphasis spans."""
+    """Normalize paired strong-emphasis markers without overlapping adjacent spans."""
+    saved_urls: list[str] = []
+
+    def protect_url(match: re.Match[str]) -> str:
+        saved_urls.append(match.group(0))
+        return f"\x00URL{len(saved_urls) - 1}\x00"
+
+    safe = re.sub(r"https?://[^\s)>]+", protect_url, text)
     markers = {"**": [], "__": []}
-    for match in EMPHASIS_MARKER_RE.finditer(text):
+    for match in EMPHASIS_MARKER_RE.finditer(safe):
         markers[match.group(0)].append(match)
 
     edits: list[tuple[int, int, str]] = []
-    fixes = 0
     for spans in markers.values():
         for index in range(0, len(spans) - 1, 2):
             opening, closing = spans[index], spans[index + 1]
-            inner_start, inner_end = opening.end(), closing.start()
-            if inner_start >= inner_end:
-                continue
-
-            leading = re.match(r"[ \t]+", text[inner_start:inner_end])
-            if leading:
-                edits.append((inner_start, inner_start + len(leading.group(0)), ""))
-                fixes += 1
-
-            trailing = re.search(r"[ \t]+$", text[inner_start:inner_end])
-            if trailing:
-                edits.append((inner_start + trailing.start(), inner_end, ""))
-                fixes += 1
-
-            if closing.end() < len(text) and WORD_CHAR_RE.match(text[closing.end():]):
+            inner = safe[opening.end():closing.start()]
+            trimmed = inner.strip(" \t")
+            if trimmed != inner:
+                edits.append((opening.end(), closing.start(), trimmed))
+            if closing.end() < len(safe) and WORD_CHAR_RE.match(safe[closing.end():]):
                 edits.append((closing.end(), closing.end(), " "))
-                fixes += 1
 
-    for start, end, replacement in sorted(edits, key=lambda item: (item[0], item[1]), reverse=True):
-        text = text[:start] + replacement + text[end:]
-    return text, fixes
+    for start, end, replacement in sorted(edits, key=lambda edit: edit[0], reverse=True):
+        safe = safe[:start] + replacement + safe[end:]
+
+    for index, url in enumerate(saved_urls):
+        safe = safe.replace(f"\x00URL{index}\x00", url)
+    return safe, len(edits)
 
 
 def convert_line(line: str) -> tuple[str, dict[str, int]]:
