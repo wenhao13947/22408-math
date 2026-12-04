@@ -9,6 +9,20 @@ SPEC.loader.exec_module(MODULE)
 
 
 class MathDelimiterTests(unittest.TestCase):
+
+    def test_link_in_code_fence_is_ignored(self):
+        fence = chr(96) * 3
+        source = fence + "md\n[not a real link](missing.md)\n" + fence + "\n"
+        self.assertEqual([], MODULE.extract_markdown_links(source))
+
+    def test_reference_link_is_extracted(self):
+        source = "[guide][ref]\n\n[ref]: ./guide.md\n"
+        self.assertEqual([(1, "./guide.md")], MODULE.extract_markdown_links(source))
+
+    def test_nested_parentheses_in_destination_are_extracted(self):
+        source = "[guide](docs/chapter_(a).md)\n"
+        self.assertEqual([(1, "docs/chapter_(a).md")], MODULE.extract_markdown_links(source))
+
     def test_balanced_display_math(self):
         self.assertEqual([], MODULE.find_math_delimiter_issues([(1, r"\[x+1\]")]))
 
