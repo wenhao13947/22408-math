@@ -67,6 +67,18 @@ def convert_text(source: str) -> tuple[str, dict[str, int]]:
             continue
 
         converted, counts = convert_line(line)
+        newline = "\r\n" if converted.endswith("\r\n") else "\n" if converted.endswith("\n") else ""
+        body = converted[:-len(newline)] if newline else converted
+        if body.strip() == "$":
+            indent = body[:len(body) - len(body.lstrip())]
+            trailing = body[len(body.rstrip()):]
+            converted = indent + "$$" + trailing + newline
+            if counts["inline_open"]:
+                counts["inline_open"] -= 1
+                counts["display_open"] += 1
+            elif counts["inline_close"]:
+                counts["inline_close"] -= 1
+                counts["display_close"] += 1
         if converted != line:
             stats["changed_lines"] += 1
         for key, value in counts.items():
