@@ -36,12 +36,32 @@ def resolve_target(source, raw):
                 return candidate / name, fragment
     return candidate, fragment
 
+def find_math_delimiter_issues(numbered_lines):
+    """Find unmatched \\(, \\), \\[, \\] while ignoring escaped TeX linebreaks."""
+    issues, stack = [], []
+    token_re = re.compile(r"(?<!\\)\\[()\[\]]")
+    for number, line in numbered_lines:
+        visible = re.sub(r"\x60+.*?\x60+", "", line)
+        for match in token_re.finditer(visible):
+            token = match.group(0)
+            if token in (r"\(", r"\["):
+                stack.append((token, number))
+            else:
+                expected = r"\(" if token == r"\)" else r"\["
+                if not stack or stack[-1][0] != expected:
+                    issues.append((number, "ERROR", f"数学定界符 {token} 缺少匹配起始符"))
+                else:
+                    stack.pop()
+    for token, number in stack:
+        issues.append((number, "ERROR", f"数学定界符 {token} 未闭合"))
+    return issues
+
 def check_file(path):
     rel = path.relative_to(ROOT).as_posix()
     text = path.read_text(encoding="utf-8-sig")
     lines = text.splitlines()
     issues, in_fence, fence_char, fence_len = [], False, None, 0
-    math_stack, heading_level = [], 0
+    math_lines, heading_level = [], 0
     for number, line in enumerate(lines, 1):
         fence = FENCE_RE.match(line)
         if fence:
@@ -59,21 +79,10 @@ def check_file(path):
             if heading_level and level > heading_level + 1:
                 issues.append((number, "WARN", "标题层级跳级"))
             heading_level = level
-        visible = re.sub(r"\x60+.*?\x60+", "", line)
-        for m in re.finditer(r"\\[()\[\]]", visible):
-            token = m.group(0)
-            if token in (r"\(", r"\["):
-                math_stack.append((token, number))
-            else:
-                expected = r"\(" if token == r"\)" else r"\["
-                if not math_stack or math_stack[-1][0] != expected:
-                    issues.append((number, "ERROR", f"数学定界符 {token} 缺少匹配起始符"))
-                else:
-                    math_stack.pop()
+        math_lines.append((number, line))
     if in_fence:
         issues.append((len(lines), "ERROR", "代码围栏未闭合"))
-    for token, number in math_stack:
-        issues.append((number, "ERROR", f"数学定界符 {token} 未闭合"))
+    issues.extend(find_math_delimiter_issues(math_lines))
     for number, line in enumerate(lines, 1):
         if line.lstrip().startswith(("\x60\x60\x60", "~~~")):
             continue
