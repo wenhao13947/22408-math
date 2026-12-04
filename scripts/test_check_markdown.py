@@ -64,6 +64,11 @@ class MathDelimiterTests(unittest.TestCase):
         line = "**积分区域** 与 **被积函数**。"
         self.assertEqual([], MODULE.find_emphasis_boundary_issues([(1, line)]))
 
+
+    def test_whitespace_inside_bold_markers_is_reported(self):
+        line = "| **总分** | ** 100** |"
+        self.assertEqual(1, len(MODULE.find_emphasis_boundary_issues([(1, line)])))
+
     def test_bold_label_without_space_is_reported(self):
         line = "**标签：**后续文字"
         self.assertEqual(1, len(MODULE.find_emphasis_boundary_issues([(1, line)])))
