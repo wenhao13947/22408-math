@@ -5,6 +5,8 @@ on:
     branches: [master]
     paths:
       - "scripts/convert_github_math.py"
+      - "scripts/check_markdown.py"
+      - "**/*.md"
       - "scripts/test_convert_github_math.py"
       - "**/*.md"
       - ".github/workflows/t24-migrate-math.yml"
@@ -49,6 +51,8 @@ jobs:
             find scripts -type d -name __pycache__ -prune -exec rm -rf {} +
             python scripts/convert_github_math.py --write
             find scripts -type d -name __pycache__ -prune -exec rm -rf {} +
+            python scripts/test_check_markdown.py
+            python scripts/check_markdown.py
             changed=0
             while IFS= read -r -d '' entry; do
               file=$(printf '%s' "$entry" | cut -c4-)
