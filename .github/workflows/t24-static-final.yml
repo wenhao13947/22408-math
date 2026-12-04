@@ -33,15 +33,15 @@ jobs:
         run: |
           set +e
           python scripts/check_markdown.py 2>&1 | tee t24-static-final.txt
-          status=\${PIPESTATUS[0]}
-          echo "checker_exit_code=\${status}" | tee -a t24-static-final.txt
-          exit "\${status}"
+          status=$?
+          echo "checker_exit_code=$status" | tee -a t24-static-final.txt
+          exit "$status"
 
       - name: Upload final scan output
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: t24-static-final-\${{ github.run_number }}
+          name: t24-static-final
           path: t24-static-final.txt
           if-no-files-found: warn
           retention-days: 30
