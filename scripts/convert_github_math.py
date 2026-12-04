@@ -31,12 +31,12 @@ def fix_emphasis_boundaries(text: str) -> tuple[str, int]:
 
             leading = re.match(r"[ \t]+", text[inner_start:inner_end])
             if leading:
-                edits.append((inner_start, inner_start + len(leading.group(0)), " "))
+                edits.append((inner_start, inner_start + len(leading.group(0)), ""))
                 fixes += 1
 
             trailing = re.search(r"[ \t]+$", text[inner_start:inner_end])
             if trailing:
-                edits.append((inner_start + trailing.start(), inner_end, " "))
+                edits.append((inner_start + trailing.start(), inner_end, ""))
                 fixes += 1
 
             if closing.end() < len(text) and WORD_CHAR_RE.match(text[closing.end():]):
