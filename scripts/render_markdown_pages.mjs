@@ -150,7 +150,10 @@ try {
     const mathCount = await mathNodes.count();
     const displayNodes = body.locator("mjx-container[display], .katex-display, math[display]");
     const displayCount = await displayNodes.count();
-    const expectedDisplayBlocks = countDisplayMathBlocks(fs.readFileSync(item.file, "utf8"));
+    const markdownSource = fs.readFileSync(item.file, "utf8");
+    const expectedDisplayBlocks = countDisplayMathBlocks(markdownSource);
+    const expectedInlineMath = countInlineMathExpressions(markdownSource);
+    const expectedMathExpressions = expectedDisplayBlocks + expectedInlineMath;
     if (expectedDisplayBlocks > 0) {
       const mathDebug = await mathNodes.evaluateAll((nodes) => nodes.slice(0, 30).map((node) => ({
         tag: node.tagName,
@@ -160,11 +163,13 @@ try {
       })));
       console.log(item.name + ": math node debug " + JSON.stringify(mathDebug));
     }
-    if (displayCount < expectedDisplayBlocks) {
-      throw new Error(item.name + ": expected " + expectedDisplayBlocks + " rendered display-math blocks, found " + displayCount);
-    }
-    if (item.needsMath && mathCount < 1) {
-      throw new Error(item.name + ": expected rendered math nodes, found " + mathCount);
+    if (item.needsMath && mathCount < expectedMathExpressions) {
+      throw new Error(
+        item.name + ": expected at least " + expectedMathExpressions +
+        " rendered math expressions (" + expectedDisplayBlocks + " display, " +
+        expectedInlineMath + " inline), found " + mathCount +
+        " total math nodes (" + displayCount + " display nodes)",
+      );
     }
 
     const sampleLocator = displayCount > 0 ? displayNodes : mathNodes;
@@ -191,6 +196,8 @@ try {
       rendered_text_characters: textLength,
       rendered_math_nodes: mathCount,
       expected_display_math_blocks: expectedDisplayBlocks,
+      expected_inline_math_expressions: expectedInlineMath,
+      expected_math_expressions: expectedMathExpressions,
       rendered_display_math_nodes: displayCount,
     });
     console.log(JSON.stringify(results[results.length - 1]));
