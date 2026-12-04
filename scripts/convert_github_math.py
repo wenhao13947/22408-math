@@ -26,6 +26,8 @@ def convert_line(line: str) -> tuple[str, dict[str, int]]:
     safe, display_open = re.subn(r"(?<!\\)\\\[", "$$", safe)
     safe, display_close = re.subn(r"(?<!\\)\\\]", "$$", safe)
 
+    safe, emphasis_fixes = re.subn(r"(\*\*[^*\n]+\*\*|__[^_\n]+__)(?=[A-Za-z0-9\u3400-\u9fff])", r"\1 ", safe)
+
     for index, code in enumerate(saved):
         safe = safe.replace(f"\x00INLINE{index}\x00", code)
 
