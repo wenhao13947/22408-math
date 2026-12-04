@@ -8,8 +8,6 @@ from markdown_it import MarkdownIt
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIP_DIRS = {".git", ".github", "node_modules", "venv", ".venv"}
-LINK_RE = re.compile(r"!?\[[^\]]*\]\((<[^>]+>|[^)\s]+)(?:\s+[^)]*)?\)")
-REF_RE = re.compile(r"^\s{0,3}\[([^\]]+)\]:\s*(\S+)", re.M)
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 FENCE_RE = re.compile(r"^\s{0,3}(\x60{3,}|~{3,})")
 
@@ -41,6 +39,8 @@ def find_math_delimiter_issues(numbered_lines):
     """Find unmatched \\(, \\), \\[, \\] while ignoring escaped TeX linebreaks."""
     issues, stack = [], []
     token_re = re.compile(r"(?<!\\)\\[()\[\]]")
+    dollar_re = re.compile(r"(?<!\\)(\$\$|\$)")
+    display_dollar_open = None
     for number, line in numbered_lines:
         visible = re.sub(r"\x60+.*?\x60+", "", line)
         for match in token_re.finditer(visible):
@@ -53,6 +53,17 @@ def find_math_delimiter_issues(numbered_lines):
                     issues.append((number, "ERROR", f"数学定界符 {token} 缺少匹配起始符"))
                 else:
                     stack.pop()
+        inline_dollar_open = False
+        for match in dollar_re.finditer(visible):
+            token = match.group(0)
+            if token == "$":
+                display_dollar_open = None if display_dollar_open else number
+            else:
+                inline_dollar_open = not inline_dollar_open
+        if inline_dollar_open:
+            issues.append((number, "ERROR", "行内数学定界符 $ 未闭合"))
+    if display_dollar_open is not None:
+        issues.append((display_dollar_open, "ERROR", "块级数学定界符 $ 未闭合"))
     for token, number in stack:
         issues.append((number, "ERROR", f"数学定界符 {token} 未闭合"))
     return issues
