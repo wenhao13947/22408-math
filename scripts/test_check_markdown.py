@@ -76,5 +76,19 @@ class MathDelimiterTests(unittest.TestCase):
         self.assertIn("缺少匹配起始符", issues[0][2])
 
 
+
+    def test_bold_label_followed_by_chinese_is_reported(self):
+        issues = MODULE.find_emphasis_boundary_issues([(1, "**标签：**中文内容")])
+        self.assertEqual(1, len(issues))
+        self.assertIn("加粗标记闭合后紧邻文字", issues[0][2])
+
+    def test_bold_label_with_space_is_valid(self):
+        self.assertEqual([], MODULE.find_emphasis_boundary_issues([(1, "**标签：** 中文内容")]))
+
+    def test_bold_label_inside_code_span_is_ignored(self):
+        tick = chr(96)
+        line = "示例 " + tick + "**标签：**中文" + tick + " 保持字面形式"
+        self.assertEqual([], MODULE.find_emphasis_boundary_issues([(1, line)]))
+
 if __name__ == "__main__":
     unittest.main()
