@@ -57,11 +57,11 @@ def find_math_delimiter_issues(numbered_lines):
         # Display delimiters are standalone lines in the repository standard.
         # Remove $ tokens before checking inline $ pairs so they cannot be
         # miscounted as two independent inline delimiters.
-        if visible.strip() == "$":
+        if visible.strip() == "$$":
             display_dollar_open = None if display_dollar_open else number
             continue
         inline_visible = dollar_re.sub(
-            lambda match: "" if match.group(0) == "$" else "$",
+            lambda match: "" if match.group(0) == "$$" else "$",
             visible,
         )
         for _ in dollar_re.finditer(inline_visible):
@@ -79,7 +79,7 @@ def find_non_standalone_display_delimiters(numbered_lines):
     issues = []
     for number, line in numbered_lines:
         visible = re.sub(r"\x60+.*?\x60+", "", line)
-        if "$" in visible and visible.strip() != "$":
+        if "$$" in visible and visible.strip() != "$$":
             issues.append((number, "ERROR", "块级公式定界符 $ 必须独占一行；表格内公式请使用 $...$"))
     return issues
 
