@@ -43,6 +43,21 @@ class MathDelimiterTests(unittest.TestCase):
         source = "# Intro\n\n# Intro\n"
         self.assertEqual({"intro", "intro-1"}, MODULE.extract_heading_slugs(source))
 
+
+    def test_github_legacy_math_delimiters_are_rejected(self):
+        issues = MODULE.find_github_unsupported_math_delimiters([(1, r"Use \(x+1\) here.")])
+        self.assertEqual(1, len(issues))
+        self.assertIn("GitHub 公式", issues[0][2])
+
+    def test_tex_linebreak_spacing_is_not_rejected(self):
+        line = r"\begin{cases}x,&x>0,\\[5pt]0,&x=0.\end{cases}"
+        self.assertEqual([], MODULE.find_github_unsupported_math_delimiters([(1, line)]))
+
+    def test_legacy_delimiters_inside_code_span_are_ignored(self):
+        tick = chr(96)
+        line = "Use " + tick + r"\(x+1\)" + tick + " as a literal example."
+        self.assertEqual([], MODULE.find_github_unsupported_math_delimiters([(1, line)]))
+
     def test_balanced_display_math(self):
         self.assertEqual([], MODULE.find_math_delimiter_issues([(1, r"\[x+1\]")]))
 
