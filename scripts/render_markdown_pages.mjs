@@ -3,7 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 const repository = "wenhao13947/22408-math";
-const base = `https://github.com/${repository}/blob/master/`;
+const ref = process.env.GITHUB_SHA ?? "master";
+const base = `https://github.com/${repository}/blob/${ref}/`;
 const output = "t24-rendered-pages";
 fs.mkdirSync(output, { recursive: true });
 
