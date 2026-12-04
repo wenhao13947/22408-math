@@ -267,7 +267,7 @@ canvas { border: 1px solid rgba(0,0,0,0.06); border-radius: 10px; background: wh
 .year-btn:hover, .type-btn:hover { border-color: rgba(192,57,43,0.3); color: var(--primary); }
 .year-btn.active { background: rgba(192,57,43,0.08); color: var(--primary); border-color: rgba(192,57,43,0.2); }
 .type-btn.active { background: rgba(211,84,0,0.08); color: var(--accent); border-color: rgba(211,84,0,0.2); }
-.year-scroll { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; scrollbar-width: thin; }
+.year-scroll { display: flex; flex: 1 1 0; min-width: 0; max-width: 100%; gap: 6px; overflow-x: auto; padding: 8px 0; scrollbar-width: thin; }
 .year-scroll::-webkit-scrollbar { height: 4px; }
 .year-scroll::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 2px; }
 .exam-stats { display: flex; gap: 16px; margin-bottom: 16px; font-size: 13px; color: var(--text-secondary); }
