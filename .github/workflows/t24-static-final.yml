@@ -1,0 +1,47 @@
+name: T24 Static Final Audit
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - ".github/workflows/t24-static-final.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install audit dependencies
+        run: python -m pip install -r scripts/requirements.txt
+
+      - name: Test Markdown checker
+        run: python scripts/test_check_markdown.py
+
+      - name: Run repository-wide Markdown checker
+        shell: bash
+        run: |
+          set +e
+          python scripts/check_markdown.py 2>&1 | tee t24-static-final.txt
+          status=\${PIPESTATUS[0]}
+          echo "checker_exit_code=\${status}" | tee -a t24-static-final.txt
+          exit "\${status}"
+
+      - name: Upload final scan output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t24-static-final-\${{ github.run_number }}
+          path: t24-static-final.txt
+          if-no-files-found: warn
+          retention-days: 30
