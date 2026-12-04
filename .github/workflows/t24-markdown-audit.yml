@@ -5,8 +5,9 @@ on:
     branches: [master]
     paths:
       - "scripts/check_markdown.py"
+      - "scripts/test_check_markdown.py"
+      - "scripts/requirements.txt"
       - ".github/workflows/t24-markdown-audit.yml"
-      - "**/*.md"
   workflow_dispatch:
 
 permissions:
@@ -14,7 +15,7 @@ permissions:
 
 concurrency:
   group: t24-markdown-audit-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   markdown-audit:
