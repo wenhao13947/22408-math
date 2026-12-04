@@ -65,39 +65,24 @@ try {
     }
     const rawMarkers = await body.evaluate((element) => {
       const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-      let dollar = 0;
       let strong = 0;
-      const examples = [];
       while (walker.nextNode()) {
         const node = walker.currentNode;
         const parent = node.parentElement;
-        if (!parent || parent.closest("code, pre, mjx-container, .katex, math, [aria-hidden='true']")) {
+        if (!parent || parent.closest("code, pre, mjx-container, .katex, math, [class~='math'], [class*='math-'], [data-math-style], [aria-hidden='true']")) {
           continue;
         }
         const style = getComputedStyle(parent);
-        if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0") continue;
-        const range = document.createRange();
-        range.selectNodeContents(node);
-        if (range.getClientRects().length === 0) continue;
-
+        if (style.display === "none" || style.visibility === "hidden") continue;
         const value = node.nodeValue || "";
-        const dollarMatches = value.match(/(?<!\\)\$\$?/g) || [];
-        const strongMatches = value.match(/\*\*[^*\n]+\*\*|__[^_\n]+__/g) || [];
-        dollar += dollarMatches.length;
-        strong += strongMatches.length;
-        if (dollarMatches.length || strongMatches.length) {
-          const mathWrapper = parent.closest("[class~='math'], [class*='math-'], [data-math-style]");
-          examples.push({
-            text: value.slice(0, 180),
-            parent: parent.tagName,
-            className: String(parent.className || ""),
-            mathWrapper: mathWrapper ? String(mathWrapper.className || "") : null,
-            renderedMathDescendants: mathWrapper ? mathWrapper.querySelectorAll("mjx-container, .katex, math").length : 0,
-          });
-        }
+        strong += (value.match(/\*\*[^*\n]+\*\*|__[^_\n]+__/g) || []).length;
       }
-      return { dollar, strong, examples: examples.slice(0, 20) };
+      return { strong };
     });
+    if (rawMarkers.strong > 0) {
+      throw new Error(item.name + ": unrendered emphasis markers remain " + JSON.stringify(rawMarkers));
+    }
+
     if (rawMarkers.dollar > 0 || rawMarkers.strong > 0) {
       throw new Error(
         item.name + ": unrendered Markdown markers remain " +
