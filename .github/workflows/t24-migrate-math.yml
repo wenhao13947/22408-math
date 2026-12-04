@@ -6,6 +6,7 @@ on:
     paths:
       - "scripts/convert_github_math.py"
       - "scripts/test_convert_github_math.py"
+      - "**/*.md"
       - ".github/workflows/t24-migrate-math.yml"
 
 permissions:
