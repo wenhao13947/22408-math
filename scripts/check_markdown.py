@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Repository-wide Markdown link, fence, heading and math delimiter checker."""
+from __future__ import annotations
+import re
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+SKIP_DIRS = {".git", ".github", "node_modules", "venv", ".venv"}
+LINK_RE = re.compile(r"!?\[[^\]]*\]\((<[^>]+>|[^)\s]+)(?:\s+[^)]*)?\)")
+REF_RE = re.compile(r"^\s{0,3}\[([^\]]+)\]:\s*(\S+)", re.M)
+HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
+FENCE_RE = re.compile(r"^\s{0,3}(\x60{3,}|~{3,})")
+
+def slug(text):
+    text = re.sub(r"<[^>]+>", "", text).strip().lower()
+    text = re.sub(r"[^\w\- ]", "", text, flags=re.UNICODE)
+    return re.sub(r"\s+", "-", text)
+
+def resolve_target(source, raw):
+    raw = unquote(raw.strip().strip("<>"))
+    parsed = urlsplit(raw)
+    if parsed.scheme or parsed.netloc or raw.startswith("//"):
+        return None, parsed.fragment
+    path, fragment = unquote(parsed.path), unquote(parsed.fragment)
+    if not path:
+        return source, fragment
+    candidate = (source.parent / path).resolve()
+    try:
+        candidate.relative_to(ROOT.resolve())
+    except ValueError:
+        return candidate, fragment
+    if candidate.is_dir():
+        for name in ("README.md", "readme.md", "index.md"):
+            if (candidate / name).is_file():
+                return candidate / name, fragment
+    return candidate, fragment
+
+def check_file(path):
+    rel = path.relative_to(ROOT).as_posix()
+    text = path.read_text(encoding="utf-8-sig")
+    lines = text.splitlines()
+    issues, in_fence, fence_char, fence_len = [], False, None, 0
+    math_stack, heading_level = [], 0
+    for number, line in enumerate(lines, 1):
+        fence = FENCE_RE.match(line)
+        if fence:
+            token = fence.group(1)
+            if not in_fence:
+                in_fence, fence_char, fence_len = True, token[0], len(token)
+            elif token[0] == fence_char and len(token) >= fence_len:
+                in_fence = False
+            continue
+        if in_fence:
+            continue
+        h = HEADING_RE.match(line)
+        if h:
+            level = len(h.group(1))
+            if heading_level and level > heading_level + 1:
+                issues.append((number, "WARN", "标题层级跳级"))
+            heading_level = level
+        visible = re.sub(r"\x60+.*?\x60+", "", line)
+        for m in re.finditer(r"\\[()\[\]]", visible):
+            token = m.group(0)
+            if token in (r"\(", r"\["):
+                math_stack.append((token, number))
+            else:
+                expected = r"\(" if token == r"\)" else r"\["
+                if not math_stack or math_stack[-1][0] != expected:
+                    issues.append((number, "ERROR", f"数学定界符 {token} 缺少匹配起始符"))
+                else:
+                    math_stack.pop()
+    if in_fence:
+        issues.append((len(lines), "ERROR", "代码围栏未闭合"))
+    for token, number in math_stack:
+        issues.append((number, "ERROR", f"数学定界符 {token} 未闭合"))
+    for number, line in enumerate(lines, 1):
+        if line.lstrip().startswith(("\x60\x60\x60", "~~~")):
+            continue
+        for m in LINK_RE.finditer(line):
+            raw = m.group(1).strip("<>")
+            target, fragment = resolve_target(path, raw)
+            if target is None:
+                continue
+            if not target.exists():
+                issues.append((number, "ERROR", f"内部链接目标不存在：{raw}"))
+            elif fragment and target.suffix.lower() == ".md":
+                headings = {slug(x.group(2)) for s in target.read_text(encoding="utf-8-sig").splitlines()
+                            if (x := HEADING_RE.match(s))}
+                if fragment not in headings:
+                    issues.append((number, "WARN", f"目标标题锚点未匹配：{raw}#{fragment}"))
+    refs = {m.group(1).lower(): m.group(2) for m in REF_RE.finditer(text)}
+    for label, raw in refs.items():
+        target, _ = resolve_target(path, raw)
+        if target is not None and not target.exists():
+            issues.append((1, "ERROR", f"引用式链接目标不存在：[{label}] {raw}"))
+    return rel, issues
+
+def main():
+    files = sorted(p for p in ROOT.rglob("*.md")
+                   if not any(part in SKIP_DIRS for part in p.relative_to(ROOT).parts))
+    errors = warnings = 0
+    print(f"Markdown files: {len(files)}")
+    for path in files:
+        rel, issues = check_file(path)
+        for line, level, message in issues:
+            print(f"{rel}:{line}: {level}: {message}")
+            if level == "ERROR": errors += 1
+            else: warnings += 1
+    print(f"Summary: {errors} error(s), {warnings} warning(s)")
+    print("Manual review is still required for mathematical correctness and visual rendering.")
+    return 1 if errors else 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
