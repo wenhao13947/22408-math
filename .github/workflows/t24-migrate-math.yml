@@ -9,6 +9,12 @@ on:
       - "scripts/test_check_markdown.py"
       - "scripts/test_convert_github_math.py"
       - "scripts/requirements.txt"
+      - "做题方法/01-高数/A03-一元函数积分学/A03-模块交叉验收报告.md"
+      - "做题方法/01-高数/A05-二重积分/J01-直角坐标计算.md"
+      - "做题方法/01-高数/A05-二重积分/J03-极坐标计算.md"
+      - "做题方法/01-高数/A05-二重积分/J04-对称性计算.md"
+      - "做题方法/01-高数/A05-二重积分/J05-复杂区域分割.md"
+      - "做题方法/01-高数/A05-二重积分/J06-二重积分综合题.md"
       - ".github/workflows/t24-migrate-math.yml"
 
 permissions:
