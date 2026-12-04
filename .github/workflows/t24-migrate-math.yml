@@ -1,4 +1,4 @@
-name: T24 GitHub math delimiter migration
+name: T24 GitHub math delimiter migration # rerun after delimiter and emphasis fixes
 
 on:
   push:
