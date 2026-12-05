@@ -89,14 +89,17 @@ def find_non_standalone_display_delimiters(numbered_lines):
     display_dollar_re = re.compile(r"(?<!\\)\$\$")
     for number, line in numbered_lines:
         visible = re.sub(r"\x60+.*?\x60+", "", line)
-        matches = list(display_dollar_re.finditer(visible))
-        if not matches:
-            continue
         stripped = visible.strip()
+        # A lone dollar is not a GitHub display-math block. Still flag it when
+        # indented: it commonly results from a legacy \\[ / \\] delimiter
+        # converted inside a list, where the intended display block is unsafe.
         if stripped == "$":
             indent = len(visible) - len(visible.lstrip())
             if indent:
                 issues.append((number, "ERROR", "列表/缩进结构中的展示公式块不会可靠渲染；请改为行内公式或移出列表"))
+            continue
+        matches = list(display_dollar_re.finditer(visible))
+        if not matches:
             continue
         if stripped.startswith("$$") or stripped.endswith("$$"):
             continue
