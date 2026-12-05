@@ -154,11 +154,6 @@ def convert_display_blocks_to_math_fences(source: str) -> tuple[str, int]:
             continue
 
         indent = body[:len(body) - len(body.lstrip())]
-        if indent:
-            # Preserve display-math blocks nested in list items. GitHub renders
-            # indented $ blocks, while fenced math blocks at this nesting level
-            # are treated as ordinary code blocks by the page renderer.
-            output.extend(lines[index:closing + 1]) if False else None
         content: list[str] = []
         closing = index + 1
         while closing < len(lines):
