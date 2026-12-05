@@ -42,6 +42,7 @@ def find_math_delimiter_issues(numbered_lines):
     inline_dollar_re = re.compile(r"(?<!\\)(?<!\$)\$(?!\$)")
     display_dollar_re = re.compile(r"(?<!\\)\$\$")
     display_open = None
+    display_has_content = False
 
     for number, line in numbered_lines:
         visible = re.sub(r"\x60+.*?\x60+", "", line)
@@ -56,11 +57,21 @@ def find_math_delimiter_issues(numbered_lines):
                 else:
                     stack.pop()
 
-        for _ in display_dollar_re.finditer(visible):
+        cursor = 0
+        for match in display_dollar_re.finditer(visible):
             if display_open is None:
                 display_open = number
+                display_has_content = False
             else:
+                if visible[cursor:match.start()].strip():
+                    display_has_content = True
+                if not display_has_content:
+                    issues.append((display_open, "ERROR", "块级数学定界符 $$ 之间内容不能为空"))
                 display_open = None
+                display_has_content = False
+            cursor = match.end()
+        if display_open is not None and visible[cursor:].strip():
+            display_has_content = True
 
         inline_visible = display_dollar_re.sub("", visible)
         if len(list(inline_dollar_re.finditer(inline_visible))) % 2:
@@ -71,7 +82,6 @@ def find_math_delimiter_issues(numbered_lines):
     if display_open is not None:
         issues.append((display_open, "ERROR", "块级数学定界符 $$ 未闭合"))
     return issues
-
 
 def find_non_standalone_display_delimiters(numbered_lines):
     """Reject display delimiters embedded in prose; allow GitHub-supported $$ blocks."""
@@ -186,7 +196,7 @@ def find_math_fence_issues(source):
                     tex = "\n".join(content)
                     if not tex.strip():
                         issues.append((opening_line, "ERROR", "math 代码围栏内容不能为空"))
-                    if "$" in tex or r"\(" in tex or r"\[" in tex:
+                    if re.search(r"(?<!\\)\$|(?<!\\)\\(?:\(|\[)", tex):
                         issues.append((opening_line, "ERROR", "math 代码围栏内不应再次包裹数学定界符"))
                     balance = 0
                     escaped = False
