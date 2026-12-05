@@ -112,11 +112,13 @@ class MathDelimiterTests(unittest.TestCase):
         self.assertTrue(any("不应再次包裹" in issue[2] for issue in MODULE.find_math_fence_issues(source)))
 
     def test_empty_display_math_block_is_rejected(self):
-        issues = MODULE.find_math_delimiter_issues([(1, "$"), (2, "$")])
+        display = chr(36) * 2
+        issues = MODULE.find_math_delimiter_issues([(1, display), (2, display)])
         self.assertTrue(any("内容不能为空" in issue[2] for issue in issues))
 
     def test_nonempty_single_line_display_math_is_accepted(self):
-        self.assertEqual([], MODULE.find_math_delimiter_issues([(1, "$x^2$")]))
+        display = chr(36) * 2
+        self.assertEqual([], MODULE.find_math_delimiter_issues([(1, display + "x^2" + display)]))
 
     def test_display_delimiters_in_inline_code_are_ignored(self):
         tick = chr(96)
