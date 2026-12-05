@@ -93,6 +93,14 @@ class MathDelimiterTests(unittest.TestCase):
         lines = [(1, "若 $|f(x)|\\le M$，则可用夹逼。")]
         self.assertEqual([], MODULE.find_table_math_pipe_issues(lines))
 
+    def test_tex_delimiter_commands_need_a_word_boundary(self):
+        bad = MODULE.find_tex_command_boundary_issues([(1, "$\\lvertx\\rvert+ A\\midb$")])
+        self.assertEqual(1, len(bad))
+
+    def test_tex_delimiter_commands_with_spaces_are_accepted(self):
+        good = MODULE.find_tex_command_boundary_issues([(1, "$\\lvert x\\rvert + A\\mid b$")])
+        self.assertEqual([], good)
+
     def test_bold_label_without_space_is_reported(self):
         line = "**标签：**后续文字"
         self.assertEqual(1, len(MODULE.find_emphasis_boundary_issues([(1, line)])))
