@@ -25,6 +25,8 @@ const pages = [
   { name: "A06-J06", file: "做题方法/01-高数/A06-常微分方程/06-微分方程应用题.md", needsMath: true },
   { name: "linear-algebra-report", file: "做题方法/02-线性代数/线性代数模块交叉验收报告.md", needsMath: true },
   { name: "linear-equations", file: "做题方法/02-线性代数/05-线性方程组解的判定与通解.md", needsMath: true },
+  { name: "2010-2013-objective-mapping", file: "做题方法/03-验证与复盘/2010-2013客观题逐题来源映射.md", needsMath: true },
+  { name: "2010-2013-audit-report", file: "做题方法/03-验证与复盘/2010-2013真题来源与解答复核总报告.md", needsMath: true },
   { name: "exam-report", file: "exam/真题逐年校验报告-2010-2026.md", needsMath: true },
   { name: "exam-quick-reference", file: "做题方法/04-考场速查/01-通用考场解题流程.md", needsMath: false },
 ];
