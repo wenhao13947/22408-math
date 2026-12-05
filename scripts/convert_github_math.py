@@ -208,6 +208,7 @@ def convert_text(source: str) -> tuple[str, dict[str, int]]:
     fence_char: str | None = None
     fence_len = 0
     in_display_block = False
+    double_dollar = chr(36) * 2
 
     for line in lines:
         fence = FENCE_RE.match(line)
@@ -230,7 +231,7 @@ def convert_text(source: str) -> tuple[str, dict[str, int]]:
         if single_line_display:
             indent, formula = single_line_display.groups()
             if indent:
-                output.extend([indent + "$" + (original_newline or "\n"),
+                output.extend([indent + double_dollar + (original_newline or "\n"),
                                indent + formula + (original_newline or "\n"),
                                indent + "$" + (original_newline or "\n")])
             else:
@@ -240,7 +241,7 @@ def convert_text(source: str) -> tuple[str, dict[str, int]]:
                 stats["display_blocks_to_fences"] += 1
             continue
 
-        if original_body.strip() == "$":
+        if original_body.strip() == double_dollar:
             in_display_block = not in_display_block
             output.append(line)
             continue
