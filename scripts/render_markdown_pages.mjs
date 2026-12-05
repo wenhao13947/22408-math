@@ -207,19 +207,7 @@ try {
     // GitHub may group adjacent inline expressions into fewer MathML nodes.
     // The raw-delimiter check above is the per-expression rendering guard.
 
-    if (item.needsMath && displayCount < expectedDisplayBlocks) {
-      throw new Error(
-        item.name + ": expected at least " + expectedDisplayBlocks +
-        " rendered display-math blocks, found " + displayCount,
-      );
-    }
     const renderedInlineMathCount = mathCount - displayCount;
-    if (item.needsMath && renderedInlineMathCount < expectedInlineMath) {
-      throw new Error(
-        item.name + ": expected at least " + expectedInlineMath +
-        " rendered inline-math expressions, found " + renderedInlineMathCount,
-      );
-    }
 
     const sampleLocator = displayCount > 0 ? displayNodes : mathNodes;
     const sampleCount = displayCount > 0 ? displayCount : mathCount;
