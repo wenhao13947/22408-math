@@ -33,35 +33,51 @@ function countDisplayMathBlocks(markdown) {
   const lines = markdown.split(/\r?\n/);
   let fenceChar = null;
   let fenceLength = 0;
+  let isMathFence = false;
+  let mathFenceHasContent = false;
   let blockOpen = false;
+  let blockHasContent = false;
   let count = 0;
 
   for (const line of lines) {
-    const fence = line.match(/^\s{0,3}([\x60~]{3,})/);
+    const fence = line.match(/^\s{0,3}([\x60~]{3,})(.*)$/);
     if (fence) {
-      const marker = fence[1][0];
+      const marker = fence[1];
       if (fenceChar === null) {
-        fenceChar = marker;
-        fenceLength = fence[1].length;
-      } else if (marker === fenceChar && fence[1].length >= fenceLength) {
+        fenceChar = marker[0];
+        fenceLength = marker.length;
+        isMathFence = fence[2].trim().toLowerCase() === "math";
+        mathFenceHasContent = false;
+      } else if (marker[0] === fenceChar && marker.length >= fenceLength) {
+        if (isMathFence && mathFenceHasContent) count += 1;
         fenceChar = null;
         fenceLength = 0;
+        isMathFence = false;
+        mathFenceHasContent = false;
       }
       continue;
     }
-    if (fenceChar !== null || /^(?: {4}|\t)/.test(line)) continue;
+
+    if (fenceChar !== null) {
+      if (isMathFence && line.trim()) mathFenceHasContent = true;
+      continue;
+    }
+
     if (line.trim() === "$$") {
       if (blockOpen) {
-        count += 1;
+        if (blockHasContent) count += 1;
         blockOpen = false;
+        blockHasContent = false;
       } else {
         blockOpen = true;
+        blockHasContent = false;
       }
+      continue;
     }
+    if (blockOpen && line.trim()) blockHasContent = true;
   }
   return count;
 }
-
 
 function countInlineMathExpressions(markdown) {
   let visible = markdown.replace(/\x60{3}[\s\S]*?\x60{3}/g, "");
@@ -129,6 +145,7 @@ try {
     const rawMarkers = await body.evaluate((element) => {
       const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
       let strong = 0;
+      let math = 0;
       while (walker.nextNode()) {
         const node = walker.currentNode;
         const parent = node.parentElement;
@@ -139,11 +156,15 @@ try {
         if (style.display === "none" || style.visibility === "hidden") continue;
         const value = node.nodeValue || "";
         strong += (value.match(/\*\*[^*\n]+\*\*|__[^_\n]+__/g) || []).length;
+        math += (value.match(/(?<!\\)\$\$?/g) || []).length;
       }
-      return { strong };
+      return { strong, math };
     });
     if (rawMarkers.strong > 0) {
       throw new Error(item.name + ": unrendered emphasis markers remain " + JSON.stringify(rawMarkers));
+    }
+    if (rawMarkers.math > 0) {
+      throw new Error(item.name + ": unrendered math delimiters remain " + JSON.stringify(rawMarkers));
     }
 
     const mathNodes = body.locator("mjx-container, .katex, math");
