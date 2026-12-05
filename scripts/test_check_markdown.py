@@ -71,6 +71,16 @@ class MathDelimiterTests(unittest.TestCase):
         line = "| **总分** | ** 100** |"
         self.assertEqual(1, len(MODULE.find_emphasis_boundary_issues([(1, line)])))
 
+    def test_absolute_value_bars_inside_table_math_are_rejected(self):
+        line = "| 结论 | $|\\int f|\\le\\int|f|$ |"
+        issues = MODULE.find_table_math_pipe_issues([(1, line)])
+        self.assertEqual(1, len(issues))
+        self.assertIn("列分隔符", issues[0][2])
+
+    def test_lvert_rvert_inside_table_math_are_accepted(self):
+        line = "| 结论 | $\\lvert\\int f\\rvert\\le\\int\\lvert f\\rvert$ |"
+        self.assertEqual([], MODULE.find_table_math_pipe_issues([(1, line)]))
+
     def test_bold_label_without_space_is_reported(self):
         line = "**标签：**后续文字"
         self.assertEqual(1, len(MODULE.find_emphasis_boundary_issues([(1, line)])))
