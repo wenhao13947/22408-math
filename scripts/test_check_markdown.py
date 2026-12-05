@@ -101,6 +101,23 @@ class MathDelimiterTests(unittest.TestCase):
         source = fence + "math\n$x+1$\n" + fence + "\n"
         self.assertTrue(any("不应再次包裹" in issue[2] for issue in MODULE.find_math_fence_issues(source)))
 
+    def test_tex_row_spacing_inside_math_fence_is_not_a_delimiter(self):
+        fence = chr(96) * 3
+        source = fence + "math\n\\begin{cases}x,&x>0,\\\\[5pt]0,&x=0.\\end{cases}\n" + fence + "\n"
+        self.assertEqual([], MODULE.find_math_fence_issues(source))
+
+    def test_legacy_display_delimiter_inside_math_fence_is_rejected(self):
+        fence = chr(96) * 3
+        source = fence + "math\n\\[x+1\\]\n" + fence + "\n"
+        self.assertTrue(any("不应再次包裹" in issue[2] for issue in MODULE.find_math_fence_issues(source)))
+
+    def test_empty_display_math_block_is_rejected(self):
+        issues = MODULE.find_math_delimiter_issues([(1, "$"), (2, "$")])
+        self.assertTrue(any("内容不能为空" in issue[2] for issue in issues))
+
+    def test_nonempty_single_line_display_math_is_accepted(self):
+        self.assertEqual([], MODULE.find_math_delimiter_issues([(1, "$x^2$")]))
+
     def test_display_delimiters_in_inline_code_are_ignored(self):
         tick = chr(96)
         line = "Literal " + tick + "$$" + tick + " marker."
