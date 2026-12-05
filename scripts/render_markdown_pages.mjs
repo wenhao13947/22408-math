@@ -165,6 +165,7 @@ try {
       const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
       let strong = 0;
       let math = 0;
+      const strongSamples = [];
       const mathSamples = [];
       while (walker.nextNode()) {
         const node = walker.currentNode;
@@ -175,7 +176,15 @@ try {
         const style = getComputedStyle(parent);
         if (style.display === "none" || style.visibility === "hidden") continue;
         const value = node.nodeValue || "";
-        strong += (value.match(/\*\*[^*\n]+\*\*|__[^_\n]+__/g) || []).length;
+        const strongMatches = value.match(/\*\*[^*\n]+\*\*|__[^_\n]+__/g) || [];
+        strong += strongMatches.length;
+        if (strongMatches.length && strongSamples.length < 10) {
+          strongSamples.push({
+            value: value.slice(0, 180),
+            parent: parent.tagName + "." + String(parent.className || ""),
+            grandparent: parent.parentElement ? parent.parentElement.tagName + "." + String(parent.parentElement.className || "") : "",
+          });
+        }
         const mathMatches = value.match(/(?<!\\)\$\$?/g) || [];
         math += mathMatches.length;
         if (mathMatches.length && mathSamples.length < 10) {
@@ -186,7 +195,7 @@ try {
           });
         }
       }
-      return { strong, math, mathSamples };
+      return { strong, strongSamples, math, mathSamples };
     });
     if (rawMarkers.strong > 0) {
       throw new Error(item.name + ": unrendered emphasis markers remain " + JSON.stringify(rawMarkers));
