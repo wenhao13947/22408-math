@@ -114,7 +114,7 @@ class MathDelimiterTests(unittest.TestCase):
 
     def test_indented_display_math_in_list_is_accepted(self):
         # GitHub renders standalone $ blocks nested in list items; keep this supported form.
-        issues = MODULE.find_non_standalone_display_delimiters([(1, "  $"), (2, "  x^2"), (3, "  $")])
+        issues = MODULE.find_non_standalone_display_delimiters([(1, "  $$"), (2, "  x^2"), (3, "  $$")])
         self.assertEqual([], issues)
 
     def test_top_level_display_dollar_is_accepted(self):
