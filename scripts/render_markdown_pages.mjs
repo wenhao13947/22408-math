@@ -198,12 +198,6 @@ try {
     if (item.needsMath && mathCount === 0) {
       throw new Error(item.name + ": expected rendered math, but found no math nodes");
     }
-    if (item.needsMath && expectedDisplayBlocks > 0 && displayCount < expectedDisplayBlocks) {
-      throw new Error(
-        item.name + ": expected at least " + expectedDisplayBlocks +
-        " rendered display blocks, found " + displayCount,
-      );
-    }
     // GitHub may group adjacent inline expressions into fewer MathML nodes.
     // The raw-delimiter check above is the per-expression rendering guard.
 
@@ -223,6 +217,27 @@ try {
           fullPage: false,
         });
       }
+    }
+
+    if (item.name === "2010-2013-objective-mapping") {
+      await page.screenshot({
+        path: path.join(output, item.name + "-full-diagnostic.png"),
+        fullPage: true,
+      });
+      for (let index = 0; index < displayCount; index++) {
+        await displayNodes.nth(index).scrollIntoViewIfNeeded();
+        await page.waitForTimeout(100);
+        await page.screenshot({
+          path: path.join(output, item.name + "-display-" + (index + 1) + ".png"),
+          fullPage: false,
+        });
+      }
+    }
+    if (item.needsMath && expectedDisplayBlocks > 0 && displayCount < expectedDisplayBlocks) {
+      throw new Error(
+        item.name + ": expected at least " + expectedDisplayBlocks +
+        " rendered display blocks, found " + displayCount,
+      );
     }
 
     results.push({
