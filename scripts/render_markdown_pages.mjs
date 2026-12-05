@@ -260,9 +260,17 @@ try {
       }
     }
     if (item.needsMath && expectedDisplayBlocks > 0 && displayCount < expectedDisplayBlocks) {
+      const displayMathDebug = await displayNodes.evaluateAll((nodes) => nodes.map((node, index) => ({
+        index: index + 1,
+        ariaLabel: node.getAttribute("aria-label"),
+        text: String(node.textContent || "").slice(0, 160),
+        parentText: String(node.parentElement?.textContent || "").slice(0, 120),
+        parentClass: String(node.parentElement?.className || ""),
+      })));
       throw new Error(
         item.name + ": expected at least " + expectedDisplayBlocks +
-        " rendered display blocks, found " + displayCount,
+        " rendered display blocks, found " + displayCount +
+        "; rendered display-node samples=" + JSON.stringify(displayMathDebug),
       );
     }
 
