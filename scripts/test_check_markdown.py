@@ -113,7 +113,7 @@ class MathDelimiterTests(unittest.TestCase):
         self.assertEqual(1, len(issues))
 
     def test_indented_display_math_in_list_is_accepted(self):
-        # GitHub renders standalone $ blocks nested in list items; keep this supported form.
+        # GitHub renders standalone $$ blocks nested in list items; keep this supported form.
         issues = MODULE.find_non_standalone_display_delimiters([(1, "  $$"), (2, "  x^2"), (3, "  $$")])
         self.assertEqual([], issues)
 
