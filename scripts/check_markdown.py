@@ -93,7 +93,10 @@ def find_non_standalone_display_delimiters(numbered_lines):
         if not matches:
             continue
         stripped = visible.strip()
-        if stripped == "$$":
+        if stripped == "$":
+            indent = len(visible) - len(visible.lstrip())
+            if indent:
+                issues.append((number, "ERROR", "列表/缩进结构中的展示公式块不会可靠渲染；请改为行内公式或移出列表"))
             continue
         if stripped.startswith("$$") or stripped.endswith("$$"):
             continue
@@ -247,6 +250,8 @@ def find_math_fence_issues(source):
                 is_math = info.lower() == "math"
                 opening_line = number
                 content = []
+                if is_math and line[:len(line) - len(line.lstrip())]:
+                    issues.append((opening_line, "ERROR", "缩进列表中的 math 代码围栏不会可靠渲染；请改为行内公式或移出列表"))
             elif token[0] == fence_char and len(token) >= fence_len:
                 if is_math:
                     tex = "\n".join(content)
