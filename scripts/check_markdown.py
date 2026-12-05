@@ -135,6 +135,20 @@ def find_emphasis_boundary_issues(numbered_lines):
     return issues
 
 
+def find_tex_command_boundary_issues(numbered_lines):
+    """Ensure common TeX delimiter commands are separated from following letters."""
+    issues = []
+    command_re = re.compile(r"(?<!\\)\\(?:lvert|rvert|mid)(?=[A-Za-z])")
+    for number, line in numbered_lines:
+        visible = re.sub(r"\x60+.*?\x60+", "", line)
+        if command_re.search(visible):
+            issues.append((
+                number,
+                "ERROR",
+                "TeX 命令 \\lvert、\\rvert、\\mid 后必须与字母分隔（加空格或花括号），避免被解析成其他命令",
+            ))
+    return issues
+
 def find_table_math_pipe_issues(numbered_lines):
     """Reject unescaped vertical bars inside inline math in actual Markdown table rows."""
     issues = []
@@ -301,6 +315,7 @@ def check_file(path):
     issues.extend(find_non_standalone_display_delimiters(math_lines))
     issues.extend(find_emphasis_boundary_issues(math_lines))
     issues.extend(find_table_math_pipe_issues(math_lines))
+    issues.extend(find_tex_command_boundary_issues(math_lines))
     for number, raw in extract_markdown_links(text):
         target, fragment = resolve_target(path, raw)
         if target is None:
