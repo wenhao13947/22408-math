@@ -112,14 +112,24 @@ class MathDelimiterTests(unittest.TestCase):
         issues = MODULE.find_non_standalone_display_delimiters([(1, "Text $$ x^2 $$ continues.")])
         self.assertEqual(1, len(issues))
 
-    def test_standalone_display_dollar_is_accepted(self):
-        self.assertEqual([], MODULE.find_non_standalone_display_delimiters([(1, "  $$  ")]))
+    def test_indented_display_dollar_is_rejected(self):
+        issues = MODULE.find_non_standalone_display_delimiters([(1, "  $  ")])
+        self.assertTrue(any("列表/缩进" in issue[2] for issue in issues))
+
+    def test_top_level_display_dollar_is_accepted(self):
+        self.assertEqual([], MODULE.find_non_standalone_display_delimiters([(1, "$")]))
 
 
     def test_valid_math_fence_is_accepted(self):
         fence = chr(96) * 3
         source = fence + "math\n\\frac{a}{b}+x^2\n" + fence + "\n"
         self.assertEqual([], MODULE.find_math_fence_issues(source))
+
+    def test_indented_math_fence_is_rejected(self):
+        fence = chr(96) * 3
+        source = "- item\n  " + fence + "math\n  x^2\n  " + fence + "\n"
+        issues = MODULE.find_math_fence_issues(source)
+        self.assertTrue(any("缩进列表" in issue[2] for issue in issues))
 
     def test_unbalanced_math_fence_braces_are_rejected(self):
         fence = chr(96) * 3
