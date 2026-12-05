@@ -72,14 +72,26 @@ class MathDelimiterTests(unittest.TestCase):
         self.assertEqual(1, len(MODULE.find_emphasis_boundary_issues([(1, line)])))
 
     def test_absolute_value_bars_inside_table_math_are_rejected(self):
-        line = "| 结论 | $|\\int f|\\le\\int|f|$ |"
-        issues = MODULE.find_table_math_pipe_issues([(1, line)])
+        lines = [
+            (1, "| 类型 | 表达式 |"),
+            (2, "|---|---|"),
+            (3, "| 结论 | $|\\int f|\\le\\int|f|$ |"),
+        ]
+        issues = MODULE.find_table_math_pipe_issues(lines)
         self.assertEqual(1, len(issues))
         self.assertIn("列分隔符", issues[0][2])
 
     def test_lvert_rvert_inside_table_math_are_accepted(self):
-        line = "| 结论 | $\\lvert\\int f\\rvert\\le\\int\\lvert f\\rvert$ |"
-        self.assertEqual([], MODULE.find_table_math_pipe_issues([(1, line)]))
+        lines = [
+            (1, "| 类型 | 表达式 |"),
+            (2, "|---|---|"),
+            (3, "| 结论 | $\\lvert\\int f\\rvert\\le\\int\\lvert f\\rvert$ |"),
+        ]
+        self.assertEqual([], MODULE.find_table_math_pipe_issues(lines))
+
+    def test_absolute_value_bars_in_prose_are_not_table_errors(self):
+        lines = [(1, "若 $|f(x)|\\le M$，则可用夹逼。")]
+        self.assertEqual([], MODULE.find_table_math_pipe_issues(lines))
 
     def test_bold_label_without_space_is_reported(self):
         line = "**标签：**后续文字"
