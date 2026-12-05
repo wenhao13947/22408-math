@@ -61,6 +61,7 @@ on:
       - "做题方法/03-验证与复盘/2021-数学二真题逐题验证-第三批.md"
       - "做题方法/03-验证与复盘/2021-数学二真题薄弱法模板化复核.md"
       - "待办计划.md"
+      - "2027考研数二速成之高数.pdf"
       - ".github/workflows/t24-markdown-audit.yml"
 
 permissions:
@@ -81,6 +82,14 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: master
+
+      - name: Upload high-math PDF source for T19/T20 review
+        uses: actions/upload-artifact@v4
+        with:
+          name: t19-highmath-pdf-source-${{ github.run_number }}
+          path: 2027考研数二速成之高数.pdf
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Set up Python
         uses: actions/setup-python@v5
