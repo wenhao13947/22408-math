@@ -16,7 +16,8 @@ permissions:
 
 concurrency:
   group: t24-markdown-audit-${{ github.ref }}
-  cancel-in-progress: true
+  # Queue audits instead of cancelling an in-flight browser/container run when another document is committed.
+  cancel-in-progress: false
 
 jobs:
   markdown-audit:
