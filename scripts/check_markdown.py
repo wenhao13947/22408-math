@@ -136,19 +136,43 @@ def find_emphasis_boundary_issues(numbered_lines):
 
 
 def find_table_math_pipe_issues(numbered_lines):
-    """Reject literal vertical bars inside inline math in Markdown table rows."""
+    """Reject unescaped vertical bars inside inline math in actual Markdown table rows."""
     issues = []
     inline_math_re = re.compile(r"(?<!\\)\$(?!\$)([^$\n]+?)(?<!\\)\$(?!\$)")
-    for number, line in numbered_lines:
+    separator_re = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$")
+    lines = [line for _, line in numbered_lines]
+    table_active = False
+
+    for index, (number, line) in enumerate(numbered_lines):
         visible = re.sub(r"\x60+.*?\x60+", "", line)
-        if visible.count("|") < 2:
+        stripped = visible.strip()
+        if not stripped:
+            table_active = False
             continue
+
+        if separator_re.match(stripped):
+            table_active = True
+            continue
+
+        starts_table = (
+            index + 1 < len(lines)
+            and separator_re.match(lines[index + 1].strip()) is not None
+        )
+        if starts_table:
+            table_active = True
+
+        if not table_active:
+            continue
+        if "|" not in stripped:
+            table_active = False
+            continue
+
         for match in inline_math_re.finditer(visible):
-            if "|" in match.group(1):
+            if re.search(r"(?<!\\)\|", match.group(1)):
                 issues.append((
                     number,
                     "ERROR",
-                    "表格单元格内公式含裸 |，会被 Markdown 当作列分隔符；请改用 \\lvert/\\rvert 或移出表格",
+                    "表格单元格内公式含未转义 |，会被 Markdown 当作列分隔符；请改用 \\lvert/\\rvert、\\mid 或移出表格",
                 ))
                 break
     return issues
