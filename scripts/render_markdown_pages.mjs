@@ -47,6 +47,7 @@ const pages = [
   { name: "2024-batch1", file: "做题方法/03-验证与复盘/2024-数学二真题逐题验证-第一批.md", needsMath: true },
   { name: "2024-batch2", file: "做题方法/03-验证与复盘/2024-数学二真题逐题验证-第二批.md", needsMath: true },
   { name: "2024-batch3", file: "做题方法/03-验证与复盘/2024-数学二真题逐题验证-第三批.md", needsMath: true },
+  { name: "2024-template-review", file: "做题方法/03-验证与复盘/2024-数学二真题薄弱法模板化复核.md", needsMath: true },
   { name: "2011-solution-report", file: "做题方法/03-验证与复盘/2011-数学二真题模板化解题报告.md", needsMath: true },
   { name: "2026-batch1", file: "做题方法/03-验证与复盘/2026-数学二真题逐题验证-第一批.md", needsMath: true },
   { name: "2026-source-conflict", file: "做题方法/03-验证与复盘/2026-数学二真题来源冲突核验.md", needsMath: true },
