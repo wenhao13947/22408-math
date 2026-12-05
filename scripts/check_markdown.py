@@ -135,6 +135,24 @@ def find_emphasis_boundary_issues(numbered_lines):
     return issues
 
 
+def find_table_math_pipe_issues(numbered_lines):
+    """Reject literal vertical bars inside inline math in Markdown table rows."""
+    issues = []
+    inline_math_re = re.compile(r"(?<!\\)\$(?!\$)([^$\n]+?)(?<!\\)\$(?!\$)")
+    for number, line in numbered_lines:
+        visible = re.sub(r"\x60+.*?\x60+", "", line)
+        if visible.count("|") < 2:
+            continue
+        for match in inline_math_re.finditer(visible):
+            if "|" in match.group(1):
+                issues.append((
+                    number,
+                    "ERROR",
+                    "表格单元格内公式含裸 |，会被 Markdown 当作列分隔符；请改用 \\lvert/\\rvert 或移出表格",
+                ))
+                break
+    return issues
+
 def extract_markdown_links(source_text):
     """Extract CommonMark links and images, excluding code spans and fenced blocks."""
     parser = MarkdownIt("commonmark")
@@ -258,6 +276,7 @@ def check_file(path):
     issues.extend(find_github_unsupported_math_delimiters(math_lines))
     issues.extend(find_non_standalone_display_delimiters(math_lines))
     issues.extend(find_emphasis_boundary_issues(math_lines))
+    issues.extend(find_table_math_pipe_issues(math_lines))
     for number, raw in extract_markdown_links(text):
         target, fragment = resolve_target(path, raw)
         if target is None:
