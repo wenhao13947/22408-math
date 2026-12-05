@@ -233,7 +233,7 @@ def convert_text(source: str) -> tuple[str, dict[str, int]]:
             if indent:
                 output.extend([indent + double_dollar + (original_newline or "\n"),
                                indent + formula + (original_newline or "\n"),
-                               indent + "$" + (original_newline or "\n")])
+                               indent + double_dollar + (original_newline or "\n")])
             else:
                 output.extend([chr(96) * 3 + "math" + (original_newline or "\n"),
                                formula + (original_newline or "\n"),
