@@ -55,6 +55,8 @@ const pages = [
   { name: "LA-PDF-audit", file: "做题方法/03-验证与复盘/线性代数PDF与专项笔记覆盖对照报告.md", needsMath: true },
   { name: "LA-module-audit", file: "做题方法/02-线性代数/线性代数模块交叉验收报告.md", needsMath: true },
   { name: "A06-module-audit", file: "做题方法/01-高数/A06-常微分方程/A06-模块交叉验收报告.md", needsMath: true },
+  { name: "A02-module-audit", file: "做题方法/01-高数/A02-一元函数微分学/A02-模块交叉验收报告.md", needsMath: true },
+  { name: "T18-template-audit", file: "做题方法/03-验证与复盘/模板真题回归与失效条件审计报告.md", needsMath: true },
   { name: "2025-batch2", file: "做题方法/03-验证与复盘/2025-数学二真题逐题验证-第二批.md", needsMath: true },
   { name: "2025-batch3", file: "做题方法/03-验证与复盘/2025-数学二真题逐题验证-第三批.md", needsMath: true },
   { name: "2025-template-review", file: "做题方法/03-验证与复盘/2025-数学二真题薄弱法模板化复核.md", needsMath: true },
