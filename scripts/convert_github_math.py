@@ -207,6 +207,7 @@ def convert_text(source: str) -> tuple[str, dict[str, int]]:
     in_fence = False
     fence_char: str | None = None
     fence_len = 0
+    in_display_block = False
 
     for line in lines:
         fence = FENCE_RE.match(line)
@@ -220,6 +221,30 @@ def convert_text(source: str) -> tuple[str, dict[str, int]]:
             continue
 
         if in_fence:
+            output.append(line)
+            continue
+
+        original_newline = "\r\n" if line.endswith("\r\n") else "\n" if line.endswith("\n") else ""
+        original_body = line[:-len(original_newline)] if original_newline else line
+        single_line_display = re.match(r"^(\s*)\$\$(.+)\$\$\s*$", original_body)
+        if single_line_display:
+            indent, formula = single_line_display.groups()
+            if indent:
+                output.extend([indent + "$" + (original_newline or "\n"),
+                               indent + formula + (original_newline or "\n"),
+                               indent + "$" + (original_newline or "\n")])
+            else:
+                output.extend([chr(96) * 3 + "math" + (original_newline or "\n"),
+                               formula + (original_newline or "\n"),
+                               chr(96) * 3 + (original_newline or "\n")])
+                stats["display_blocks_to_fences"] += 1
+            continue
+
+        if original_body.strip() == "$":
+            in_display_block = not in_display_block
+            output.append(line)
+            continue
+        if in_display_block:
             output.append(line)
             continue
 
