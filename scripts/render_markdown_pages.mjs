@@ -268,6 +268,12 @@ try {
         parentText: String(node.parentElement?.textContent || "").slice(0, 120),
         parentClass: String(node.parentElement?.className || ""),
       })));
+      const unrenderedMathCodeBlocks = await body.locator("pre code.language-math").allTextContents();
+      await page.screenshot({
+        path: path.join(output, item.name + "-full-diagnostic.png"),
+        fullPage: true,
+      });
+      console.log(item.name + ": unrendered math code blocks=" + JSON.stringify(unrenderedMathCodeBlocks));
       throw new Error(
         item.name + ": expected at least " + expectedDisplayBlocks +
         " rendered display blocks, found " + displayCount +
