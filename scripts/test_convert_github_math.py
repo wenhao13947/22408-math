@@ -139,13 +139,15 @@ class GitHubMathMigrationTests(unittest.TestCase):
         self.assertEqual(1, stats["display_blocks_to_fences"])
 
     def test_existing_single_line_display_pair_becomes_math_fence(self):
-        source = "$x^2+1=2$\n"
+        display = chr(36) * 2
+        source = display + "x^2+1=2" + display + "\n"
         converted, _ = MODULE.convert_text(source)
         fence = chr(96) * 3
         self.assertEqual(fence + "math\nx^2+1=2\n" + fence + "\n", converted)
 
     def test_nested_display_math_block_in_list_is_preserved(self):
-        source = "- item\n  $\n  x^2+1=2\n  $\n"
+        display = chr(36) * 2
+        source = "- item\n  " + display + "\n  x^2+1=2\n  " + display + "\n"
         converted, stats = MODULE.convert_text(source)
         self.assertEqual(source, converted)
         self.assertEqual(0, stats["display_blocks_to_fences"])
