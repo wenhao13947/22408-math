@@ -203,6 +203,19 @@ try {
         " total math nodes (" + displayCount + " display nodes)",
       );
     }
+    if (item.needsMath && displayCount < expectedDisplayBlocks) {
+      throw new Error(
+        item.name + ": expected at least " + expectedDisplayBlocks +
+        " rendered display-math blocks, found " + displayCount,
+      );
+    }
+    const renderedInlineMathCount = mathCount - displayCount;
+    if (item.needsMath && renderedInlineMathCount < expectedInlineMath) {
+      throw new Error(
+        item.name + ": expected at least " + expectedInlineMath +
+        " rendered inline-math expressions, found " + renderedInlineMathCount,
+      );
+    }
 
     const sampleLocator = displayCount > 0 ? displayNodes : mathNodes;
     const sampleCount = displayCount > 0 ? displayCount : mathCount;
@@ -231,6 +244,7 @@ try {
       expected_inline_math_expressions: expectedInlineMath,
       expected_math_expressions: expectedMathExpressions,
       rendered_display_math_nodes: displayCount,
+      rendered_inline_math_nodes: renderedInlineMathCount,
     });
     console.log(JSON.stringify(results[results.length - 1]));
   }
