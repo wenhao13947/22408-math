@@ -41,7 +41,7 @@ const pages = [
   { name: "A06-J01", file: "做题方法/01-高数/A06-常微分方程/01-可分离变量方程.md", needsMath: true },
   { name: "A06-J02", file: "做题方法/01-高数/A06-常微分方程/02-一阶线性微分方程.md", needsMath: true },
   { name: "A06-J03", file: "做题方法/01-高数/A06-常微分方程/03-齐次方程与变量代换.md", needsMath: true },
-  { name: "A06-J04", file: "做题方法/01-高数/A06-常系数线性微分方程.md", needsMath: true },
+  { name: "A06-J04", file: "做题方法/01-高数/A06-常微分方程/04-二阶常系数线性微分方程.md", needsMath: true },
   { name: "A06-report", file: "做题方法/01-高数/A06-常微分方程/A06-模块交叉验收报告.md", needsMath: true },
   { name: "A06-J06", file: "做题方法/01-高数/A06-常微分方程/06-微分方程应用题.md", needsMath: true },
   { name: "linear-algebra-report", file: "做题方法/02-线性代数/线性代数模块交叉验收报告.md", needsMath: true },
